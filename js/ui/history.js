@@ -9,7 +9,9 @@ const SYNC = { ok: '', pending: '<span class="badge warn">en attente Sheets</spa
 export async function renderHistory(view, { state, param }) {
   if (param) return detail(view, state, param);
   const orders = [...state.data.orders].sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt)));
+  const failures = state.editor ? await db.syncFailures().catch(() => []) : [];
   view.innerHTML = `
+    ${failures.length ? `<div class="alert err" style="margin-bottom:10px">${failures.length} suppression(s) pas encore reportée(s) dans le Sheets. <button class="btn" id="resend" style="margin-top:6px">Renvoyer</button></div>` : ''}
     <input id="q" type="search" placeholder="Acheteur ou n° de commande" aria-label="Rechercher">
     <p class="muted num" id="n" style="font-size:.85rem"></p>
     <ul class="list" id="list"></ul>`;
@@ -25,6 +27,7 @@ export async function renderHistory(view, { state, param }) {
       + (sel.length > 200 ? '<li class="sub">… affine la recherche pour voir les plus anciennes</li>' : '');
     $$('#list li[data-id]').forEach((li) => (li.onclick = () => go('#/historique/' + li.dataset.id)));
   };
+  $('#resend') && ($('#resend').onclick = async () => { for (const f of failures) await db.resendFailure(f.id); toast('Renvoi demandé'); go('#/historique'); });
   $('#q').oninput = draw;
   draw();
 }

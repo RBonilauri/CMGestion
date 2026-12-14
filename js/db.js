@@ -69,3 +69,5 @@ export async function saveRate({ accountId, rate, effectiveFrom }) {
 }
 export async function saveAccount(a) { check(await sb.from('accounts').upsert(a)); }
 export async function resync(table, id) { check(await sb.rpc('resync', { p_table: table, p_id: id })); }
+export async function syncFailures() { return check(await sb.from('sync_failures').select('*').order('failed_at')); }
+export async function resendFailure(id) { check(await sb.rpc('resend_failure', { p_id: id })); }

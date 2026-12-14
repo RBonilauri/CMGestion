@@ -23,3 +23,24 @@ begin
   raise notice 'OK synchro : 6 appels attendus';
 end $$;
 rollback;
+
+-- Échec de synchro d'une suppression : gardé dans sync_failures, renvoyable ; appel avec délai de 30 s.
+begin;
+insert into public.app_config values ('sync_url','http://fn'),('sync_secret','s');
+insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000e1');
+insert into public.profiles values ('00000000-0000-0000-0000-0000000000e1','editor','E');
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000e1"}';
+do $$
+declare n int; f bigint;
+begin
+  insert into public.sync_failures (table_name, record_id, op) values ('orders', '11111111-1111-1111-1111-111111111111', 'DELETE') returning id into f;
+  select count(*) into n from public.sync_failures; if n <> 1 then raise exception 'ECHEC lecture sync_failures'; end if;
+  delete from net.calls;
+  perform public.resend_failure(f);
+  select count(*) into n from net.calls where body->>'op' = 'DELETE' and body->>'id' = '11111111-1111-1111-1111-111111111111';
+  if n <> 1 then raise exception 'ECHEC renvoi suppression: % appels', n; end if;
+  if exists (select 1 from public.sync_failures where id = f) then raise exception 'ECHEC échec non retiré'; end if;
+  if (select timeout from net.calls order by id desc limit 1) <> 30000 then raise exception 'ECHEC délai'; end if;
+  raise notice 'OK échec de suppression renvoyé, délai 30 s';
+end $$;
+rollback;

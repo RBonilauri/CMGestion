@@ -53,10 +53,18 @@ function lastFilledRow_(sh, col) {
   return 1;
 }
 
+// Pose les identifiants sur les lignes historiques, seulement si la valeur de contrôle correspond
+// (acheteur en A pour Ventes, montant en M pour Virements) : une ligne déplacée depuis l'export est ignorée.
 function tag_(tags) {
   var ss = SpreadsheetApp.getActive();
-  tags.forEach(function (t) { ss.getSheetByName(t.sheet).getRange(t.row, LAYOUT[t.sheet].col).setNote(t.id); });
-  return tags.length;
+  var ok = 0, refused = [];
+  tags.forEach(function (t) {
+    var sh = ss.getSheetByName(t.sheet), col = LAYOUT[t.sheet].col;
+    var actual = sh.getRange(t.row, t.sheet === 'Ventes' ? col : col + 1).getValue();
+    var same = t.sheet === 'Ventes' ? String(actual).trim() === String(t.check).trim() : Math.abs(Number(actual) - Number(t.check)) < 0.005;
+    if (same) { sh.getRange(t.row, col).setNote(t.id); ok++; } else refused.push(t.sheet + '!' + t.row);
+  });
+  return { ok: ok, refused: refused };
 }
 
 function out_(o) {

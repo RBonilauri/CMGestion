@@ -14,7 +14,7 @@ export function renderPayments(view, { state }) {
     <ul class="list" style="margin-top:12px">
       ${list.map((p) => `<li class="${state.editor ? 'tap' : ''}" data-id="${p.id}"><div class="row"><div class="grow">
         <div class="t">${p.kind === 'achat' ? esc(p.label || 'Achat') : esc(names[p.accountId] || p.accountId)}
-          ${p.syncStatus === 'error' ? '<span class="badge err">non synchronisé</span>' : ''}</div>
+          ${p.syncStatus === 'error' ? '<span class="badge err">non synchronisé</span>' : p.syncStatus === 'pending' ? '<span class="badge warn">en attente Sheets</span>' : ''}</div>
         <div class="sub num">${fmtDate(p.date)} · ${KINDS[p.kind]}${p.label && p.kind !== 'achat' ? ' · ' + esc(p.label) : ''}</div></div>
         <div class="amount">${formatEuro(p.amountCents)}</div></div></li>`).join('') || '<li class="sub">Aucun versement</li>'}
     </ul>`;
@@ -34,6 +34,7 @@ export function form(state, names, p) {
         <label class="f grow">Date<input type="date" name="date" required value="${esc(p.date)}"></label></div>
       <label class="f">Libellé (ex. RA04, DUAD x2)<input name="label" value="${esc(p.label || '')}"></label>
       <p class="muted" id="hint" style="font-size:.82rem;margin:0"></p>
+      ${p.id && p.syncStatus !== 'ok' ? '<button class="btn" type="button" id="resync">Renvoyer au Sheets</button>' : ''}
       <div class="row">${p.id ? '<button class="btn danger grow" type="button" id="del">Supprimer</button>' : ''}<button class="btn primary grow" type="submit">Enregistrer</button></div>
     </form>`);
   const sync = () => {
@@ -53,6 +54,7 @@ export function form(state, names, p) {
       close(); await reload(); toast('Versement enregistré'); go('#/versements');
     } catch (err) { toast('Erreur : ' + err.message, 5000); }
   };
+  $('#resync', panel) && ($('#resync', panel).onclick = async () => { await db.resync('payments', p.id); close(); toast('Renvoi demandé'); setTimeout(async () => { await reload(); go('#/versements'); }, 2500); });
   $('#del', panel) && ($('#del', panel).onclick = async () => {
     if (!confirm('Supprimer ce versement ?')) return;
     await db.deletePayment(p.id); close(); await reload(); toast('Versement supprimé'); go('#/versements');

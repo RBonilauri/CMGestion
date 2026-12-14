@@ -32,3 +32,16 @@ test('un versement depuis la cagnotte la diminue', () => {
   const b2 = balances(ORDERS, [...PAYMENTS, { date: '2026-11-30', amountCents: 100, kind: 'part', accountId: 'cagnotte', label: 'YGO - Raf' }]);
   assert.equal(b2.cagnotte.totalCents, 1100 - 100);
 });
+
+test('plusieurs ajustements sur un compte sans commande sont tous comptés', () => {
+  const b3 = balances([], [
+    { date: '2026-12-01', amountCents: 500, kind: 'ajustement', accountId: 'rv' },
+    { date: '2026-12-02', amountCents: 300, kind: 'ajustement', accountId: 'rv' },
+  ]);
+  assert.equal(b3.accounts.rv.dueCents, 800);
+});
+
+test('un ajustement sur la cagnotte la modifie', () => {
+  const b4 = balances(ORDERS, [...PAYMENTS, { date: '2026-11-30', amountCents: -1200, kind: 'ajustement', accountId: 'cagnotte' }]);
+  assert.equal(b4.cagnotte.totalCents, 1100 - 1200);
+});

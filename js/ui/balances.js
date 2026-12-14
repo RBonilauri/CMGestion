@@ -36,7 +36,7 @@ function detail(view, state, b, names, id) {
     rows = state.data.orders.flatMap((o) => {
       const c = o.allocations.reduce((s, a) => s + a.commissionCents + (a.accountId === 'cagnotte' ? a.netCents : 0), 0);
       return c ? [{ date: o.date, orderId: o.id, cents: c }] : [];
-    }).concat(state.data.payments.filter((p) => p.kind === 'part' && p.accountId === 'cagnotte').map((p) => ({ date: p.date, paymentId: p.id, cents: -p.amountCents })));
+    }).concat(state.data.payments.filter((p) => p.accountId === 'cagnotte' && (p.kind === 'part' || p.kind === 'ajustement')).map((p) => ({ date: p.date, paymentId: p.id, cents: p.kind === 'part' ? -p.amountCents : p.amountCents })));
   }
   rows.sort((a, b2) => b2.date.localeCompare(a.date));
   const total = id === 'cagnotte' ? b.cagnotte.totalCents : b.accounts[id]?.dueCents ?? 0;

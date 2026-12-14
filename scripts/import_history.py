@@ -121,6 +121,13 @@ def to_sql(orders, payments):
     return '\n'.join(out) + '\n'
 
 
+def notes_for(orders, payments):
+    """Notes à poser dans le Sheets, avec une valeur de contrôle (acheteur en A, montant en M)
+    que l'Apps Script compare avant d'écrire : une ligne déplacée depuis l'export est refusée."""
+    return [{'sheet': 'Ventes', 'row': o['row'], 'id': o['id'], 'check': o['buyer']} for o in orders] + \
+           [{'sheet': 'Virements', 'row': p['row'], 'id': p['id'], 'check': p['amount_cents'] / 100} for p in payments]
+
+
 def main():
     path = sys.argv[1]
     wb = openpyxl.load_workbook(path, data_only=True)
@@ -138,8 +145,7 @@ def main():
     if '--check' in sys.argv:
         return
     open('history.sql', 'w', encoding='utf-8').write(to_sql(orders, payments))
-    notes = [{'sheet': 'Ventes', 'row': o['row'], 'id': o['id']} for o in orders] + \
-            [{'sheet': 'Virements', 'row': p['row'], 'id': p['id']} for p in payments]
+    notes = notes_for(orders, payments)
     json.dump(notes, open('history-notes.json', 'w'), indent=0)
     print('écrit history.sql et history-notes.json')
 

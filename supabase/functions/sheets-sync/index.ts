@@ -49,7 +49,8 @@ Deno.serve(async (req) => {
     await db.from(table).update({ sync_status: 'ok' }).eq('id', id);
     return Response.json({ ok: true });
   } catch (e) {
-    if (op !== 'DELETE') await db.from(table).update({ sync_status: 'error' }).eq('id', id);
+    if (op === 'DELETE') await db.from('sync_failures').insert({ table_name: table, record_id: id, op, error: String(e) });
+    else await db.from(table).update({ sync_status: 'error' }).eq('id', id);
     return Response.json({ ok: false, error: String(e) }, { status: 500 });
   }
 });

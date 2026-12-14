@@ -3,6 +3,7 @@ import * as db from '../db.js';
 import { parseOrder } from '../parse-order.js';
 import { resolveOwner, codeMapFrom } from '../accounts.js';
 import { allocate } from '../allocate.js';
+import { findSimilar } from '../similar.js';
 import { formatEuro } from '../money.js';
 import { $, $$, esc, sheet, toast, fmtDate, today, pct, eurosToCents } from './dom.js';
 import { reload, go } from '../app.js';
@@ -210,6 +211,11 @@ export async function renderNewOrder(view, { state, param, hash }) {
           window.scrollTo(0, 0);
           return;
         }
+      }
+      const twin = !draft.cmOrderNo || !draft.id ? findSimilar(state.data.orders, draft) : null;
+      if (twin && !window.confirm(`Une commande de ${twin.buyer} du ${fmtDate(twin.date)} au même prix existe déjà (peut-être saisie avant l'app). L'enregistrer quand même ?`)) {
+        $('#save').disabled = false;
+        return;
       }
       const order = { ...draft };
       const id = await db.saveOrder({ order, lines: draft.lines.map(({ qty, name, unitCents, accountId, rateOverride }) => ({ qty, name, unitCents, accountId, rateOverride })), allocations: r.allocations });

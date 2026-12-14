@@ -33,13 +33,13 @@ export function balances(orders, payments) {
     if (p.kind === 'fdp' && p.accountId in shippingDue) shippingDue[p.accountId] -= p.amountCents;
     if (p.kind !== 'ajustement') cm -= p.amountCents;
   }
-  for (const [id, x] of Object.entries(accounts)) {
-    const adj = payments.filter((p) => p.kind === 'ajustement' && p.accountId === id).reduce((s, p) => s + p.amountCents, 0);
-    x.dueCents = x.netCents - x.paidCents + adj;
-  }
-  for (const p of payments) if (p.kind === 'ajustement' && !accounts[p.accountId]) get(p.accountId).dueCents += p.amountCents;
+  // Ajustements : un seul passage, y compris pour un compte sans commande ni versement.
+  const adj = {};
+  for (const p of payments) if (p.kind === 'ajustement') adj[p.accountId] = (adj[p.accountId] || 0) + p.amountCents;
+  for (const id of Object.keys(adj)) get(id);
+  for (const [id, x] of Object.entries(accounts)) x.dueCents = x.netCents - x.paidCents + (adj[id] || 0);
 
-  const cagnotteTotal = commissions + (accounts.cagnotte?.netCents || 0) - (accounts.cagnotte?.paidCents || 0);
+  const cagnotteTotal = commissions + (accounts.cagnotte?.netCents || 0) - (accounts.cagnotte?.paidCents || 0) + (adj.cagnotte || 0);
   return {
     accounts,
     detail,

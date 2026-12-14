@@ -29,7 +29,8 @@ suit les FDP, les versements et les soldes, et recopie tout dans le Google Sheet
    - `insert into app_config values ('sync_url', '<url de la fonction>'), ('sync_secret', '<SYNC_SECRET>');`
 4. **Historique** : `python3 scripts/import_history.py CM_GESTION.xlsx --check`, puis sans `--check` →
    exécuter `history.sql` ; envoyer `history-notes.json` à l'Apps Script (`op: "tag"`) pour poser les identifiants
-   sur les lignes existantes ; finir par l'écran *Raccord*.
+   sur les lignes existantes ; finir par l'écran *Raccord*. Ne pas trier ni insérer de lignes dans le Sheets entre l'export
+   du fichier et cette étape : chaque note est vérifiée (acheteur / montant) et les lignes qui ne correspondent plus sont refusées et listées.
 
 ## Ajouter un lecteur
 
