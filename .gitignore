@@ -1,0 +1,5 @@
+.superpowers/
+history.sql
+history-notes.json
+*.xlsx
+node_modules/

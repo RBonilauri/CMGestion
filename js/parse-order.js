@@ -1,0 +1,94 @@
+// Lecture du texte d'une page de commande Cardmarket (copier-coller ou innerText).
+import { parseEuro } from './money.js';
+
+const GAME_HEADERS = [
+  [/^Pokémon\b.*\(\d+\)\s*$/i, 'PCG'],
+  [/^Yu-?Gi-?Oh!?\b.*\(\d+\)\s*$/i, 'YGO'],
+  [/^Magic\b.*\(\d+\)\s*$/i, 'MTG'],
+];
+
+const PRICE_LINE = /^-?[\d\s  .]*\d(,\d{1,2})?\s*€$/;
+const CARD_START = /^(\d+)x\s+(.+?)\s*$/;
+
+function amountAfter(lines, label) {
+  const l = lines.find((x) => x.startsWith(label));
+  return l ? parseEuro(l.slice(label.length)) : NaN;
+}
+
+function dateAfter(lines, label) {
+  const i = lines.findIndex((x) => x.startsWith(label));
+  if (i < 0) return null;
+  const txt = (lines[i].slice(label.length).trim() || lines[i + 1] || '').trim();
+  const m = txt.match(/(\d{2})\.(\d{2})\.(\d{4})/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
+}
+
+/**
+ * @returns {{orderNo,buyer,paidAt,game,articleCount,itemsCents,shippingCents,totalCents,refundCents,lines:Array<{qty,name,unitCents,comment}>}|{error:string}}
+ */
+export function parseOrder(text) {
+  const raw = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = raw.map((l) => l.trim());
+
+  const iNo = lines.findIndex((l) => /^Vente\s*#\d+/.test(l));
+  if (iNo < 0) return { error: 'Commande non reconnue : « Vente #… » introuvable.' };
+  const orderNo = lines[iNo].match(/#(\d+)/)[1];
+  const buyer = lines.slice(iNo + 1).find((l) => l) || '';
+
+  const totalCents = amountAfter(lines, 'Total');
+  if (!Number.isFinite(totalCents)) return { error: 'Commande non reconnue : total introuvable.' };
+  const shippingCents = amountAfter(lines, 'Frais de port');
+  const itemsCents = amountAfter(lines, "Valeur de l'article");
+  const countLine = lines.find((l) => /^Contenu\s*\d+\s*Articles?/i.test(l));
+  const articleCount = countLine ? parseInt(countLine.match(/\d+/)[0], 10) : null;
+
+  const refundCents = lines
+    .map((l) => l.match(/^Remboursement\s+(.+€)\s+envoyé/i))
+    .filter(Boolean)
+    .reduce((s, m) => s + parseEuro(m[1]), 0);
+
+  let game = null;
+  let iCards = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const hit = GAME_HEADERS.find(([re]) => re.test(lines[i]));
+    if (hit) { game = hit[1]; iCards = i; break; }
+  }
+
+  // Cartes : de « Nx Nom » jusqu'à la ligne prix.
+  const cards = [];
+  let cur = null;
+  for (let i = Math.max(iCards, iNo); i < lines.length; i++) {
+    const l = lines[i];
+    const start = l.match(CARD_START);
+    if (start) { cur = { qty: +start[1], name: start[2], body: [] }; continue; }
+    if (!cur) continue;
+    if (PRICE_LINE.test(l)) {
+      cards.push({ qty: cur.qty, name: cur.name, unitCents: parseEuro(l), comment: commentOf(cur.body) });
+      cur = null;
+      continue;
+    }
+    cur.body.push(l);
+  }
+  if (!cards.length) return { error: 'Commande non reconnue : aucune carte trouvée.' };
+
+  return {
+    orderNo,
+    buyer,
+    paidAt: dateAfter(lines, 'Payée:') || dateAfter(lines, 'À payer:'),
+    game,
+    articleCount,
+    itemsCents: Number.isFinite(itemsCents) ? itemsCents : totalCents - shippingCents,
+    shippingCents: Number.isFinite(shippingCents) ? shippingCents : 0,
+    totalCents,
+    refundCents,
+    lines: cards,
+  };
+}
+
+// Corps d'une carte : [nom localisé?], "#n°", état, [commentaire?]
+function commentOf(body) {
+  const iNum = body.findIndex((l) => /^#\S+$/.test(l));
+  if (iNum < 0) return null;
+  const after = body.slice(iNum + 2).filter((l) => l);
+  return after.length ? after[0] : null;
+}
