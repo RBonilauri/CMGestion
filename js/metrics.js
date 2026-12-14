@@ -40,6 +40,14 @@ export function metrics(orders, { from, to, game } = {}, { buyersBy = 'count' } 
     .sort((a, b) => (buyersBy === 'total' ? b.profitCents - a.profitCents || b.count - a.count : b.count - a.count || b.profitCents - a.profitCents))
     .slice(0, 5);
 
+  const byGame = { PCG: 0, YGO: 0, MTG: 0 };
+  for (const o of sel) byGame[o.game] += profit(o);
+  // Parts brutes des cartes PCG par compte (hors cagnotte et VB, propriétaire Magic).
+  const pcgByAccount = {};
+  for (const o of sel) if (o.game === 'PCG') for (const a of o.allocations) {
+    if (a.accountId === 'cagnotte' || a.accountId === 'vb' || a.grossCents <= 0) continue;
+    pcgByAccount[a.accountId] = (pcgByAccount[a.accountId] || 0) + a.grossCents;
+  }
   const byShipper = { raf: 0, yoyo: 0 };
   for (const o of sel) if (o.shipper in byShipper) byShipper[o.shipper]++;
 
@@ -52,7 +60,7 @@ export function metrics(orders, { from, to, game } = {}, { buyersBy = 'count' } 
     if (cards) avgCardCents[g] = Math.round(os.reduce((s, o) => s + profit(o), 0) / cards);
   }
 
-  return { profitCents, orderCount: sel.length, perDayCents, byMonth, byAccount, topBuyers, bestOrder, avgCardCents, byShipper };
+  return { profitCents, orderCount: sel.length, perDayCents, byMonth, byAccount, topBuyers, bestOrder, avgCardCents, byShipper, byGame, pcgByAccount };
 }
 
 // Dates civiles en UTC pour éviter les décalages d'heure d'été.

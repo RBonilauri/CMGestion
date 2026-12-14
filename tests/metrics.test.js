@@ -65,3 +65,9 @@ test('top acheteurs triés par total', () => {
   const m = metrics(ORDERS, {}, { buyersBy: 'total' });
   assert.equal(m.topBuyers[0].buyer, 'Misty');
 });
+
+test('bénéfice par jeu et parts PCG par compte (sans cagnotte ni VB)', () => {
+  const m = metrics(ORDERS, {});
+  assert.deepEqual(m.byGame, { PCG: 3000, YGO: 500, MTG: 1000 });
+  assert.deepEqual(m.pcgByAccount, { vico: 2600, raf: 400 });
+});

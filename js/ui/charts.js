@@ -65,7 +65,7 @@ export function hbars(items) {
 }
 
 /** Camembert : items [{label, value, color}] ; toucher une part affiche son nombre au centre. */
-export function pie(items, unitLabel = 'commandes') {
+export function pie(items, unitLabel = 'commandes', format = (n) => String(n)) {
   const total = items.reduce((s, i) => s + i.value, 0);
   if (!total) return '<p class="muted" style="margin:8px 0 0">Aucune commande</p>';
   const R = 50, C = 60;
@@ -74,7 +74,7 @@ export function pie(items, unitLabel = 'commandes') {
     if (!it.value) continue;
     const a1 = a0 + (it.value / total) * Math.PI * 2;
     const pct = Math.round((it.value / total) * 100);
-    const data = `data-n="${it.value}" data-l="${esc(it.label)} · ${pct} %"`;
+    const data = `data-n="${esc(format(it.value))}" data-l="${esc(it.label)} · ${pct} %"`;
     if (it.value === total) paths += `<circle class="slice" cx="${C}" cy="${C}" r="${R}" fill="${it.color}" ${data}/>`;
     else {
       const large = a1 - a0 > Math.PI ? 1 : 0;
@@ -84,7 +84,7 @@ export function pie(items, unitLabel = 'commandes') {
   }
   return `<div class="pie"><svg viewBox="0 0 120 120" role="img" aria-label="Répartition des ${unitLabel}">${paths}
       <circle cx="${C}" cy="${C}" r="28" fill="var(--surface)" pointer-events="none"/>
-      <text pointer-events="none" class="pie-n" x="${C}" y="${C + 2}" text-anchor="middle">${total}</text>
+      <text pointer-events="none" class="pie-n" x="${C}" y="${C + 2}" text-anchor="middle" style="font-size:${String(format(total)).length > 6 ? 10 : 16}px">${esc(format(total))}</text>
       <text pointer-events="none" class="pie-l" x="${C}" y="${C + 14}" text-anchor="middle">${unitLabel}</text></svg>
     <div class="legend" style="justify-content:center">${items.map((i) => `<span><span class="game" style="background:${i.color}"></span>${esc(i.label)}</span>`).join('')}</div></div>`;
 }
@@ -96,8 +96,8 @@ export function wirePie(root) {
     const n0 = n.textContent, l0 = l.textContent;
     let cur = null;
     p.querySelectorAll('.slice').forEach((s) => (s.onclick = () => {
-      if (cur === s) { n.textContent = n0; l.textContent = l0; cur = null; return; }
-      n.textContent = s.dataset.n; l.textContent = s.dataset.l; cur = s;
+      if (cur === s) { n.textContent = n0; n.style.fontSize = n0.length > 6 ? '10px' : '16px'; l.textContent = l0; cur = null; return; }
+      n.textContent = s.dataset.n; n.style.fontSize = s.dataset.n.length > 6 ? '10px' : '16px'; l.textContent = s.dataset.l; cur = s;
     }));
   });
 }
