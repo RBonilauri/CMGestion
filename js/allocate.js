@@ -1,6 +1,17 @@
 // Répartition d'une commande entre comptes, commissions vers la cagnotte.
 import { formatEuro } from './money.js';
 
+/** Règles de parrainage en vigueur à `date` : la plus récente par couple (de, vers). */
+export function activeReferrals(referrals, date) {
+  const best = new Map();
+  for (const r of referrals) {
+    if (r.effectiveFrom > date) continue;
+    const k = `${r.fromAccount}>${r.toAccount}`;
+    if (!best.has(k) || r.effectiveFrom > best.get(k).effectiveFrom) best.set(k, r);
+  }
+  return [...best.values()].filter((r) => r.rate > 0);
+}
+
 /** Taux en vigueur à `date` (YYYY-MM-DD) ; 0 si aucun. */
 export function rateAt(rates, accountId, date) {
   let best = null;
@@ -17,7 +28,7 @@ export function rateAt(rates, accountId, date) {
  *          mtgOwner?:string, rateOverrides?:Record<string,number>}} input
  * @returns {{allocations:Array<{accountId,grossCents,rate,commissionCents,netCents}>, cagnotteCents:number, errors:string[]}}
  */
-export function allocate(input, rates) {
+export function allocate(input, rates, referrals = []) {
   const { game, date, profitCents, refundCents = 0, lines = [], rateOverrides = {} } = input;
   const errors = [];
   const rateFor = (id) => (id in rateOverrides ? Number(rateOverrides[id]) : rateAt(rates, id, date));
@@ -62,13 +73,30 @@ export function allocate(input, rates) {
 
   if (refundCents) add('commun', -refundCents, 0);
 
+  // Parrainages : un compte touche X % des parts brutes d'un autre, soit pris sur la commission
+  // (la cagnotte reçoit moins), soit pris sur la part nette du compte parrainé.
+  const extra = new Map(); // accountId → centimes ajoutés (+) ou retirés (−) du net
+  const bump = (id, c) => extra.set(id, (extra.get(id) || 0) + c);
+  for (const ref of activeReferrals(referrals, date)) {
+    const from = acc.get(ref.fromAccount);
+    if (!from || from.gross <= 0) continue;
+    const amount = Math.round(from.gross * ref.rate);
+    if (!amount) continue;
+    if (!acc.has(ref.toAccount)) add(ref.toAccount, 0, 0);
+    bump(ref.toAccount, amount);
+    if (ref.source === 'net') bump(ref.fromAccount, -amount);
+    else { if (!acc.has('cagnotte')) add('cagnotte', 0, 0); bump('cagnotte', -amount); }
+  }
+  for (const id of extra.keys()) if (!acc.has(id)) add(id, 0, 0);
+
   const allocations = [...acc].map(([accountId, a]) => ({
     accountId,
-    grossCents: a.gross,
+    grossCents: accountId === 'cagnotte' && game !== 'YGO' ? a.gross + (extra.get(accountId) || 0) : a.gross,
     rate: rateFor(accountId), // taux du compte ; les surcharges par carte restent sur les lignes
     commissionCents: a.commission,
-    netCents: a.gross - a.commission,
+    netCents: a.gross - a.commission + (extra.get(accountId) || 0),
   }));
-  const cagnotteCents = allocations.reduce((s, a) => s + a.commissionCents, 0);
+  // Ce que la cagnotte reçoit des commissions, net des parrainages pris dessus.
+  const cagnotteCents = allocations.reduce((s, a) => s + a.commissionCents, 0) + (game === 'YGO' ? 0 : extra.get('cagnotte') || 0);
   return { allocations, cagnotteCents, errors };
 }

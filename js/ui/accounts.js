@@ -7,6 +7,9 @@ const KIND = { partner: 'associé', friend: 'ami', pot: 'commun', owner: 'propri
 
 export function renderAccounts(view, { state }) {
   const { accounts, rates } = state.data;
+  const refs = state.data.referrals || [];
+  const nameOf = (id) => accounts.find((a) => a.id === id)?.name || id;
+  const SRC = { commission: 'pris sur la commission', net: 'pris sur sa part' };
   view.innerHTML = `
     <p class="muted" style="font-size:.88rem">Un nouveau taux s'applique aux commandes à partir de sa date ; les commandes déjà enregistrées gardent leur taux.</p>
     <ul class="list">
@@ -14,7 +17,8 @@ export function renderAccounts(view, { state }) {
         const rs = rates.filter((r) => r.accountId === a.id).sort((x, y) => y.effectiveFrom.localeCompare(x.effectiveFrom));
         return `<li class="${state.editor ? 'tap' : ''}" data-id="${a.id}"><div class="row"><div class="grow">
           <div class="t">${esc(a.name)} <span class="sub">${KIND[a.kind]}${a.code ? ' · code « ' + esc(a.code) + ' »' : ''}</span></div>
-          <div class="sub">${rs.map((r) => `${pct(r.rate)} depuis le ${fmtDate(r.effectiveFrom)}`).join(' · ') || 'pas de commission'}</div></div>
+          <div class="sub">${rs.map((r) => `${pct(r.rate)} depuis le ${fmtDate(r.effectiveFrom)}`).join(' · ') || 'pas de commission'}</div>
+          ${refs.filter((r) => r.toAccount === a.id).map((r) => `<div class="sub">⤷ touche ${pct(r.rate)} sur ${esc(nameOf(r.fromAccount))} (${SRC[r.source]}) depuis le ${fmtDate(r.effectiveFrom)}</div>`).join('')}</div>
           <div class="amount">${rs[0] ? pct(rs[0].rate) : ''}</div></div></li>`;
       }).join('')}
     </ul>
@@ -28,6 +32,11 @@ export function renderAccounts(view, { state }) {
       <div class="row"><label class="f grow">Nouveau taux (%)<input id="r" inputmode="decimal" required></label>
       <label class="f grow">À partir du<input type="date" id="d" value="${today()}"></label></div>
       <label class="f" style="margin-top:10px">Code sur Cardmarket<input id="c" value="${esc(a.code || '')}"></label>
+      <h2>Parrainage</h2>
+      <p class="muted" style="font-size:.82rem;margin:0">${esc(a.name)} touche un pourcentage des ventes d'un autre compte (0 % pour arrêter).</p>
+      <div class="row"><label class="f grow">Sur<select id="rf"><option value="">—</option>${accounts.filter((x) => x.id !== a.id && x.id !== 'cagnotte').map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label>
+      <label class="f grow">%<input id="rr" inputmode="decimal"></label></div>
+      <label class="f">Pris sur<select id="rs"><option value="commission">la commission (la cagnotte reçoit moins)</option><option value="net">la part du compte parrainé</option></select></label>
       <button class="btn primary big" id="ok" style="margin-top:12px">Enregistrer</button>`);
     $('#ok', panel).onclick = async () => {
       try {
@@ -36,6 +45,12 @@ export function renderAccounts(view, { state }) {
           const r = Number(v.replace(',', '.'));
           if (!(r >= 0 && r <= 100)) return toast('Taux invalide');
           await db.saveRate({ accountId: a.id, rate: r / 100, effectiveFrom: $('#d', panel).value });
+        }
+        const rf = $('#rf', panel).value, rr = $('#rr', panel).value;
+        if (rf && rr !== '') {
+          const r = Number(rr.replace(',', '.'));
+          if (!(r >= 0 && r <= 100)) return toast('Pourcentage invalide');
+          await db.saveReferral({ fromAccount: rf, toAccount: a.id, rate: r / 100, source: $('#rs', panel).value, effectiveFrom: $('#d', panel).value });
         }
         const code = $('#c', panel).value.trim().toLowerCase() || null;
         if (code !== (a.code || null)) await db.saveAccount({ ...a, code });

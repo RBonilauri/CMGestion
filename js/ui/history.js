@@ -39,7 +39,8 @@ async function detail(view, state, id) {
   const lines = await db.loadLines(id);
   const byAcc = {};
   for (const l of lines) (byAcc[l.accountId || '?'] ||= []).push(l);
-  const commission = o.allocations.reduce((s, a) => s + a.commissionCents, 0);
+  const potAlloc = o.game === 'YGO' ? null : o.allocations.find((a) => a.accountId === 'cagnotte');
+  const commission = o.allocations.reduce((s, a) => s + a.commissionCents, 0) + (potAlloc ? potAlloc.netCents : 0);
   view.innerHTML = `
     <div class="stack">
       <div class="card">
@@ -50,7 +51,7 @@ async function detail(view, state, id) {
         ${o.remark ? `<div class="muted">${esc(o.remark)}</div>` : ''}
       </div>
       <ul class="list">
-        ${o.allocations.map((a) => `<li><div class="row"><div class="grow"><span class="t">${esc(names[a.accountId] || a.accountId)}</span>
+        ${o.allocations.filter((a) => a !== potAlloc).map((a) => `<li><div class="row"><div class="grow"><span class="t">${esc(names[a.accountId] || a.accountId)}</span>
           ${a.commissionCents ? `<div class="sub">commission ${formatEuro(a.commissionCents)}</div>` : ''}</div>
           <div class="amount">${formatEuro(a.netCents)}</div></div>
           ${byAcc[a.accountId] ? `<details><summary class="sub">${byAcc[a.accountId].length} carte(s)</summary><div class="sub">${byAcc[a.accountId].map((l) => `${l.qty > 1 ? l.qty + '× ' : ''}${esc(l.name)} ${formatEuro(l.unitCents * l.qty)}`).join('<br>')}</div></details>` : ''}

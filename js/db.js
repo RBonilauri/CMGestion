@@ -28,18 +28,20 @@ async function all(table, select, order) {
 }
 
 export async function loadAll() {
-  const [accounts, rates, orders, payments, cm] = await Promise.all([
+  const [accounts, rates, orders, payments, cm, referrals] = await Promise.all([
     all('accounts', '*', 'id'),
     all('rates', '*', 'effective_from'),
     all('orders', '*, allocations(*)', 'date'),
     all('payments', '*', 'date'),
     sb.from('cm_balance').select('*').order('noted_at', { ascending: false }).limit(1).then(check),
+    all('referrals', '*', 'effective_from'),
   ]);
   return {
     accounts,
     rates: rates.map((r) => ({ id: r.id, accountId: r.account_id, rate: Number(r.rate), effectiveFrom: r.effective_from })),
     orders: orders.map(fromDbOrder),
     payments: payments.map(fromDbPayment),
+    referrals: referrals.map((r) => ({ id: r.id, fromAccount: r.from_account, toAccount: r.to_account, rate: Number(r.rate), source: r.source, effectiveFrom: r.effective_from })),
     cmBalance: cm[0] ? { amountCents: cm[0].amount_cents, notedAt: cm[0].noted_at } : null,
   };
 }
@@ -66,6 +68,9 @@ export async function deletePayment(id) { check(await sb.from('payments').delete
 export async function saveCmBalance(cents) { check(await sb.from('cm_balance').insert({ amount_cents: cents })); }
 export async function saveRate({ accountId, rate, effectiveFrom }) {
   check(await sb.from('rates').upsert({ account_id: accountId, rate, effective_from: effectiveFrom }, { onConflict: 'account_id,effective_from' }));
+}
+export async function saveReferral({ fromAccount, toAccount, rate, source, effectiveFrom }) {
+  check(await sb.from('referrals').upsert({ from_account: fromAccount, to_account: toAccount, rate, source, effective_from: effectiveFrom }, { onConflict: 'from_account,to_account,effective_from' }));
 }
 export async function saveAccount(a) { check(await sb.from('accounts').upsert(a)); }
 export async function resync(table, id) { check(await sb.rpc('resync', { p_table: table, p_id: id })); }

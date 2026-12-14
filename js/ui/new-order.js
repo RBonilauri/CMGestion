@@ -89,7 +89,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
     return allocate({
       game: draft.game, date: draft.date, profitCents: draft.priceCents - draft.shippingCents, refundCents: draft.refundCents,
       lines: draft.lines, mtgOwner: draft.mtgOwner, rateOverrides: draft.rateOverrides,
-    }, state.data.rates);
+    }, state.data.rates, state.data.referrals || []);
   }
 
   function review() {
@@ -98,7 +98,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
     const flagged = draft.game === 'PCG' ? draft.lines.filter((l) => l.flag === 'default-yoyo') : [];
     const unknown = draft.game === 'MTG' ? [] : draft.lines.filter((l) => !l.accountId);
     const order = ['raf', 'yoyo', 'commun', 'rv', ...accounts.map((a) => a.id)];
-    const allocs = [...r.allocations].sort((a, b) => order.indexOf(a.accountId) - order.indexOf(b.accountId));
+    const allocs = [...r.allocations].filter((a) => !(a.accountId === 'cagnotte' && draft.game !== 'YGO')).sort((a, b) => order.indexOf(a.accountId) - order.indexOf(b.accountId));
     view.innerHTML = `
       <div class="stack">
         <div class="card">
@@ -121,7 +121,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
                 <span class="sub">${a.commissionCents ? ` · ${pct(a.rate)}` : ''}</span></div>
                 <div class="amount">${formatEuro(a.grossCents)}${a.commissionCents ? ` → ${formatEuro(a.netCents)}` : ''}</div></div>
             </li>`).join('')}
-          <li><div class="row"><div class="grow sub">Commissions → Cagnotte R+Y</div><div class="amount">${formatEuro(r.cagnotteCents)}</div></div></li>
+          <li><div class="row"><div class="grow sub">Commissions → Cagnotte R+Y${(state.data.referrals || []).length ? ' (après parrainages)' : ''}</div><div class="amount">${formatEuro(r.cagnotteCents)}</div></div></li>
         </ul>
         ${draft.refundCents ? `<p class="muted" style="font-size:.85rem">Remboursement acheteur ${formatEuro(draft.refundCents)} retiré du Commun R+Y.</p>` : ''}
         ${draft.game === 'YGO' && draft.lines.length ? '<p class="muted" style="font-size:.85rem">Carte tirée par toi ou Yoyo ? Ouvre la liste et touche-la pour l\'attribuer avec sa taxe.</p>' : ''}

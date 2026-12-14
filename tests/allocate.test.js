@@ -111,3 +111,42 @@ test('YGO sans carte perso : inchangé, tout à la cagnotte', () => {
   ] }, RATES);
   assert.deepEqual(r.allocations, [{ accountId: 'cagnotte', grossCents: 2000, rate: 0, commissionCents: 0, netCents: 2000 }]);
 });
+
+const REFERRALS = [
+  { fromAccount: 'coco', toAccount: 'vico', rate: 0.05, source: 'commission', effectiveFrom: D },
+  { fromAccount: 'macron', toAccount: 'vico', rate: 0.05, source: 'commission', effectiveFrom: D },
+  { fromAccount: 'rv', toAccount: 'yoyo', rate: 0.05, source: 'net', effectiveFrom: D },
+];
+
+test('parrainage sur la commission : Coco paie 20 %, 15 % cagnotte, 5 % Vico', () => {
+  const r = allocate({ game: 'PCG', date: D, profitCents: 1000, refundCents: 0, lines: [{ qty: 1, unitCents: 1000, accountId: 'coco' }] }, RATES, REFERRALS);
+  assert.equal(byId(r).coco.netCents, 800);
+  assert.equal(byId(r).vico.netCents, 50);
+  assert.equal(byId(r).vico.grossCents, 0);
+  assert.equal(byId(r).cagnotte.netCents, -50);
+  assert.equal(r.cagnotteCents, 150);
+  const net = r.allocations.reduce((s, a) => s + a.netCents + a.commissionCents, 0);
+  assert.equal(net, 1000);
+});
+
+test('parrainage sur le net : RV garde 95 %, Yoyo touche 5 %', () => {
+  const r = allocate({ game: 'PCG', date: D, profitCents: 1000, refundCents: 0, lines: [
+    { qty: 1, unitCents: 1000, accountId: 'rv' }] }, RATES.filter((x) => x.accountId !== 'rv'), REFERRALS);
+  assert.equal(byId(r).rv.grossCents, 1000);
+  assert.equal(byId(r).rv.netCents, 950);
+  assert.equal(byId(r).yoyo.netCents, 50);
+  assert.equal(r.cagnotteCents, 0);
+});
+
+test('parrainage cumulé avec une part propre du bénéficiaire', () => {
+  const r = allocate({ game: 'PCG', date: D, profitCents: 1100, refundCents: 0, lines: [
+    { qty: 1, unitCents: 1000, accountId: 'coco' }, { qty: 1, unitCents: 100, accountId: 'vico' }] }, RATES, REFERRALS);
+  assert.equal(byId(r).vico.grossCents, 100);
+  assert.equal(byId(r).vico.netCents, 85 + 50);
+});
+
+test('parrainage pas encore en vigueur → ignoré', () => {
+  const r = allocate({ game: 'PCG', date: '2024-01-01', profitCents: 1000, refundCents: 0, lines: [{ qty: 1, unitCents: 1000, accountId: 'rv' }] }, [], REFERRALS);
+  assert.equal(byId(r).rv.netCents, 1000);
+  assert.equal(byId(r).yoyo, undefined);
+});
