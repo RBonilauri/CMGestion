@@ -7,9 +7,8 @@ import { stackedBars, hbars, pie, wireTips, wirePie } from './charts.js';
 import { go } from '../app.js';
 
 const view_ = { period: 'month', game: '', unit: null, more: false, buyersBy: 'count', split: 'games' };
-// Palette catégorielle fixe (ordre stable) ; au-delà de 7 comptes, le reste est regroupé dans « Autres ».
-const CAT = ['#257de0', '#f47230', '#00b894', '#C2477A', '#8b5cf6', '#c9a227', '#0ea5b7'];
-const OTHER = '#8E98AA';
+// Palette catégorielle fixe (ordre stable), une couleur par compte.
+const CAT = ['#257de0', '#f47230', '#00b894', '#C2477A', '#8b5cf6', '#c9a227', '#0ea5b7', '#e11d48', '#65a30d', '#a16207', '#6366f1', '#8E98AA'];
 const GAMES = { '': 'Tous', PCG: 'PCG', YGO: 'YGO', MTG: 'MTG' };
 const PERIODS = { month: 'Ce mois', last: 'Mois dernier', year: 'Année', all: 'Tout' };
 const UNITS = { day: 'Jour', week: 'Semaine', month: 'Mois' };
@@ -66,10 +65,10 @@ export function renderDashboard(view, { state }) {
     <button class="btn" id="more" style="width:100%;margin-top:10px" aria-expanded="${view_.more}">${view_.more ? 'Moins de stats ▴' : 'Plus de stats ▾'}</button>
     <div class="h2row"><h2>Bénéfice</h2>${seg('unit', Object.fromEntries(units.map((u) => [u, UNITS[u]])), view_.unit)}</div>
     <div class="card">${stackedBars(rows, keys, view_.unit)}</div>
-    <h2>Parts nettes par compte</h2>
-    <div class="card">${accItems.length ? hbars(accItems) : '<p class="muted">—</p>'}<p class="muted" style="font-size:.8rem;margin:6px 0 0">Parts nettes de commission ; la cagnotte inclut les commissions.</p></div>
     <div class="h2row"><h2>Répartition</h2>${seg('split', { games: 'Par jeu', pcg: 'PCG / comptes' }, view_.split)}</div>
     <div class="card">${splitPie()}</div>
+    <h2>Parts nettes par compte</h2>
+    <div class="card">${accItems.length ? hbars(accItems) : '<p class="muted">—</p>'}<p class="muted" style="font-size:.8rem;margin:6px 0 0">Parts nettes de commission ; la cagnotte inclut les commissions.</p></div>
     <div class="h2row"><h2>Meilleurs acheteurs</h2>${seg('buyers', { count: 'Nb', total: 'Total' }, view_.buyersBy)}</div>
     <ul class="list">${m.topBuyers.map((x) => `<li><div class="row"><div class="grow">${esc(x.buyer)}<div class="sub">${x.count} commande(s)</div></div><div class="amount">${formatEuro(x.profitCents)}</div></div></li>`).join('') || '<li class="sub">—</li>'}</ul>`;
 
@@ -80,10 +79,7 @@ export function renderDashboard(view, { state }) {
       return pie(['PCG', 'YGO', 'MTG'].map((g) => ({ label: g, value: Math.max(0, mAll.byGame[g]), color: `var(--${g.toLowerCase()})` })), 'de bénéfice', formatEuro);
     }
     const parts = Object.entries(m.pcgByAccount).sort((a, b2) => b2[1] - a[1]);
-    const items = parts.slice(0, 7).map(([id, c], i) => ({ label: names[id] || id, value: c, color: CAT[i] }));
-    const rest = parts.slice(7).reduce((t, [, c]) => t + c, 0);
-    if (rest) items.push({ label: 'Autres', value: rest, color: OTHER });
-    return pie(items, 'de cartes PCG', formatEuro);
+    return pie(parts.map(([id, c], i) => ({ label: names[id] || id, value: c, color: CAT[i % CAT.length] })), 'de cartes PCG', formatEuro);
   }
   $$('#period .chip').forEach((c) => (c.onclick = () => { view_.period = c.dataset.p; view_.unit = null; redraw(); }));
   $$('#games .chip').forEach((c) => (c.onclick = () => { view_.game = c.dataset.g; redraw(); }));

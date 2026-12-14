@@ -70,11 +70,11 @@ export function pie(items, unitLabel = 'commandes', format = (n) => String(n)) {
   if (!total) return '<p class="muted" style="margin:8px 0 0">Aucune commande</p>';
   const R = 50, C = 60;
   let a0 = -Math.PI / 2, paths = '';
-  for (const it of items) {
+  for (const [i, it] of items.entries()) {
     if (!it.value) continue;
     const a1 = a0 + (it.value / total) * Math.PI * 2;
     const pct = Math.round((it.value / total) * 100);
-    const data = `data-n="${esc(format(it.value))}" data-l="${esc(it.label)} · ${pct} %"`;
+    const data = `data-i="${i}" data-n="${esc(format(it.value))}" data-l="${esc(it.label)} · ${pct} %"`;
     if (it.value === total) paths += `<circle class="slice" cx="${C}" cy="${C}" r="${R}" fill="${it.color}" ${data}/>`;
     else {
       const large = a1 - a0 > Math.PI ? 1 : 0;
@@ -86,7 +86,7 @@ export function pie(items, unitLabel = 'commandes', format = (n) => String(n)) {
       <circle cx="${C}" cy="${C}" r="28" fill="var(--surface)" pointer-events="none"/>
       <text pointer-events="none" class="pie-n" x="${C}" y="${C + 2}" text-anchor="middle" style="font-size:${String(format(total)).length > 6 ? 10 : 16}px">${esc(format(total))}</text>
       <text pointer-events="none" class="pie-l" x="${C}" y="${C + 14}" text-anchor="middle">${unitLabel}</text></svg>
-    <div class="legend" style="justify-content:center">${items.map((i) => `<span><span class="game" style="background:${i.color}"></span>${esc(i.label)}</span>`).join('')}</div></div>`;
+    <div class="legend" style="justify-content:center">${items.map((it, i) => it.value ? `<span class="leg" data-i="${i}" role="button" tabindex="0"><span class="game" style="background:${it.color}"></span>${esc(it.label)}</span>` : '').join('')}</div></div>`;
 }
 
 /** Toucher une part : nombre et pourcentage au centre ; retoucher : total. */
@@ -95,10 +95,14 @@ export function wirePie(root) {
     const n = p.querySelector('.pie-n'), l = p.querySelector('.pie-l');
     const n0 = n.textContent, l0 = l.textContent;
     let cur = null;
-    p.querySelectorAll('.slice').forEach((s) => (s.onclick = () => {
-      if (cur === s) { n.textContent = n0; n.style.fontSize = n0.length > 6 ? '10px' : '16px'; l.textContent = l0; cur = null; return; }
-      n.textContent = s.dataset.n; n.style.fontSize = s.dataset.n.length > 6 ? '10px' : '16px'; l.textContent = s.dataset.l; cur = s;
-    }));
+    const pick = (s) => {
+      p.querySelectorAll('.leg').forEach((g) => g.classList.toggle('on', cur !== s && g.dataset.i === s.dataset.i));
+      if (cur === s) { n.textContent = n0; n.style.fontSize = n0.length > 6 ? '10px' : '16px'; l.textContent = l0; l.style.fontSize = ''; cur = null; return; }
+      n.textContent = s.dataset.n; n.style.fontSize = s.dataset.n.length > 6 ? '10px' : '16px'; l.textContent = s.dataset.l; l.style.fontSize = s.dataset.l.length > 14 ? '5px' : ''; cur = s;
+    };
+    p.querySelectorAll('.slice').forEach((s) => (s.onclick = () => pick(s)));
+    // Toucher un nom de la légende fait comme toucher sa part.
+    p.querySelectorAll('.leg').forEach((g) => (g.onclick = () => { const s = p.querySelector(`.slice[data-i="${g.dataset.i}"]`); if (s) pick(s); }));
   });
 }
 
