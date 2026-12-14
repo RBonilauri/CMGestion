@@ -37,3 +37,31 @@ test('période vide', () => {
   assert.equal(m.bestOrder, null);
   assert.equal(m.perDayCents, 0);
 });
+
+import { series } from '../js/metrics.js';
+
+test('série par jour : chaque jour de la période, même vide', () => {
+  const s = series(ORDERS, { from: '2026-11-01', to: '2026-11-05' }, 'day');
+  assert.deepEqual(s.map((x) => x.key), ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05']);
+  assert.deepEqual(s[1], { key: '2026-11-02', PCG: 0, YGO: 500, MTG: 0 });
+  assert.equal(s[2].PCG, 2000);
+});
+test('série par semaine (lundi)', () => {
+  const s = series(ORDERS, { from: '2026-11-01', to: '2026-11-30' }, 'week');
+  assert.equal(s[0].key, '2026-10-26');
+  assert.equal(s[1].key, '2026-11-02');
+  assert.equal(s[1].PCG + s[1].YGO, 2500);
+  assert.equal(s.find((x) => x.key === '2026-11-16').MTG, 1000);
+});
+test('série par mois', () => {
+  const s = series(ORDERS, { from: '2026-10-01', to: '2026-11-30' }, 'month');
+  assert.deepEqual(s.map((x) => x.key), ['2026-10', '2026-11']);
+});
+test('répartition des commandes par livreur', () => {
+  assert.deepEqual(metrics(ORDERS, {}).byShipper, { raf: 2, yoyo: 2 });
+  assert.deepEqual(metrics(ORDERS, { game: 'PCG' }).byShipper, { raf: 2, yoyo: 0 });
+});
+test('top acheteurs triés par total', () => {
+  const m = metrics(ORDERS, {}, { buyersBy: 'total' });
+  assert.equal(m.topBuyers[0].buyer, 'Misty');
+});

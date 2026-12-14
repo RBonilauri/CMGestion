@@ -1,14 +1,15 @@
-// Tableau de bord : chiffres clés, bénéfice par mois et par jeu, répartition, acheteurs.
-import * as db from '../db.js';
-import { metrics } from '../metrics.js';
+// Tableau de bord : chiffres clés, bénéfice par période et par jeu, répartition, acheteurs.
+import { metrics, series } from '../metrics.js';
 import { balances } from '../ledger.js';
 import { formatEuro } from '../money.js';
-import { $, $$, esc, sheet, toast, fmtDate, today, eurosToCents } from './dom.js';
-import { stackedBars, hbars, wireTips } from './charts.js';
-import { reload, go } from '../app.js';
+import { $, $$, esc, fmtDate, today } from './dom.js';
+import { stackedBars, hbars, pie, wireTips, wirePie } from './charts.js';
+import { go } from '../app.js';
 
-const view_ = { period: 'month', game: '' };
-const GAMES = { '': 'Tous', PCG: 'Pokémon', YGO: 'Yu-Gi-Oh', MTG: 'Magic' };
+const view_ = { period: 'month', game: '', unit: null, more: false, buyersBy: 'count' };
+const GAMES = { '': 'Tous', PCG: 'PCG', YGO: 'YGO', MTG: 'MTG' };
+const PERIODS = { month: 'Ce mois', last: 'Mois dernier', year: 'Année', all: 'Tout' };
+const UNITS = { day: 'Jour', week: 'Semaine', month: 'Mois' };
 
 function range(period) {
   const t = today();
@@ -21,57 +22,59 @@ function range(period) {
   return { label: 'depuis le début' };
 }
 
+// Mois en cours ou précédent : jour ou semaine ; année ou tout : jour, semaine ou mois.
+const unitsFor = (period) => (period === 'month' || period === 'last' ? ['day', 'week'] : ['day', 'week', 'month']);
+
+const seg = (id, options, current) => `<div class="seg" id="${id}" role="group">${Object.entries(options)
+  .map(([k, n]) => `<button type="button" data-v="${k}" aria-pressed="${k === current}">${n}</button>`).join('')}</div>`;
+
 export function renderDashboard(view, { state }) {
-  const { orders, payments, accounts, cmBalance } = state.data;
+  const { orders, payments, accounts } = state.data;
   const names = Object.fromEntries(accounts.map((a) => [a.id, a.name]));
   const r = range(view_.period);
   const game = view_.game || undefined;
-  const m = metrics(orders, { from: r.from, to: r.to, game });
+  const m = metrics(orders, { from: r.from, to: r.to, game }, { buyersBy: view_.buyersBy });
   const b = balances(orders, payments);
 
-  // Graphique : 12 derniers mois (ou toute la période pour « Tout »).
-  const t = today();
-  const from12 = new Date(+t.slice(0, 4), +t.slice(5, 7) - 12, 1).toLocaleDateString('sv-SE');
-  const chartM = metrics(orders, { from: view_.period === 'all' ? undefined : from12, game });
+  const units = unitsFor(view_.period);
+  if (!units.includes(view_.unit)) view_.unit = units.length === 2 ? 'day' : 'month';
+  const rows = series(orders, { from: r.from, to: r.to, game }, view_.unit);
   const keys = game ? [game] : ['PCG', 'YGO', 'MTG'];
 
   const accItems = Object.entries(m.byAccount).filter(([, c]) => c > 0).map(([id, cents]) => ({ label: names[id] || id, cents })).sort((a, c) => c.cents - a.cents);
-  const gap = cmBalance ? cmBalance.amountCents - b.theoreticalCmCents : null;
+  const avg = Object.entries(m.avgCardCents);
 
   view.innerHTML = `
-    <div class="chips" id="period">${Object.entries({ month: 'Ce mois', last: 'Mois dernier', year: 'Année', all: 'Tout' }).map(([k, n]) => `<button class="chip" data-p="${k}" aria-pressed="${view_.period === k}">${n}</button>`).join('')}</div>
+    <div class="chips" id="period">${Object.entries(PERIODS).map(([k, n]) => `<button class="chip" data-p="${k}" aria-pressed="${view_.period === k}">${n}</button>`).join('')}</div>
     <div class="chips" id="games" style="margin-top:8px">${Object.entries(GAMES).map(([k, n]) => `<button class="chip" data-g="${k}" aria-pressed="${view_.game === k}">${k ? `<span class="game g-${k}"></span>` : ''}${n}</button>`).join('')}</div>
     <div class="tiles" style="margin-top:12px">
       <div class="tile"><div class="k">Bénéfice ${r.label}</div><div class="v">${formatEuro(m.profitCents)}</div><div class="s">${formatEuro(m.perDayCents)} / jour</div></div>
       <div class="tile"><div class="k">Commandes</div><div class="v">${m.orderCount}</div><div class="s">${m.orderCount ? formatEuro(Math.round(m.profitCents / m.orderCount)) + ' en moyenne' : '—'}</div></div>
-      <button class="tile" id="cm"><div class="k">Solde Cardmarket</div><div class="v">${cmBalance ? formatEuro(cmBalance.amountCents) : '—'}</div>
-        <div class="s">${cmBalance ? `relevé le ${fmtDate(cmBalance.notedAt)} · théorique ${formatEuro(b.theoreticalCmCents)}${gap ? ` (écart ${formatEuro(gap)})` : ''}` : (state.editor ? 'Touche pour saisir' : 'non saisi')}</div></button>
+      ${view_.more ? `
       <button class="tile" id="cag"><div class="k">Cagnotte R+Y</div><div class="v">${formatEuro(b.cagnotte.totalCents)}</div><div class="s">${formatEuro(b.cagnotte.halfCents)} chacun</div></button>
+      <div class="tile"><div class="k">Commandes expédiées</div>${pie([
+        { label: names.raf || 'Raf', value: m.byShipper.raf, color: 'var(--raf)' },
+        { label: names.yoyo || 'Yoyo', value: m.byShipper.yoyo, color: 'var(--yoyo)' },
+      ])}</div>
+      <button class="tile" id="best"><div class="k">Meilleure commande</div><div class="v" style="font-size:1.15rem">${m.bestOrder ? formatEuro(m.bestOrder.priceCents - m.bestOrder.shippingCents) : '—'}</div><div class="s">${m.bestOrder ? esc(m.bestOrder.buyer) + ' · ' + fmtDate(m.bestOrder.date) : ''}</div></button>
+      <div class="tile"><div class="k">Bénéfice moyen par carte</div>${avg.map(([g, c]) => `<div class="s"><span class="game g-${g}"></span>${g} : <b class="num">${formatEuro(c)}</b></div>`).join('') || '<div class="s">—</div>'}</div>` : ''}
     </div>
-    <h2>Bénéfice par mois</h2>
-    <div class="card">${stackedBars(chartM.byMonth, keys)}</div>
+    <button class="btn" id="more" style="width:100%;margin-top:10px" aria-expanded="${view_.more}">${view_.more ? 'Moins de stats ▴' : 'Plus de stats ▾'}</button>
+    <div class="h2row"><h2>Bénéfice</h2>${seg('unit', Object.fromEntries(units.map((u) => [u, UNITS[u]])), view_.unit)}</div>
+    <div class="card">${stackedBars(rows, keys, view_.unit)}</div>
     <h2>Répartition ${r.label}</h2>
     <div class="card">${accItems.length ? hbars(accItems) : '<p class="muted">—</p>'}<p class="muted" style="font-size:.8rem;margin:6px 0 0">Parts nettes de commission ; la cagnotte inclut les commissions.</p></div>
-    <h2>Meilleurs acheteurs</h2>
-    <ul class="list">${m.topBuyers.map((x) => `<li><div class="row"><div class="grow">${esc(x.buyer)}<div class="sub">${x.count} commande(s)</div></div><div class="amount">${formatEuro(x.profitCents)}</div></div></li>`).join('') || '<li class="sub">—</li>'}</ul>
-    <div class="tiles" style="margin-top:12px">
-      <button class="tile" id="best"><div class="k">Meilleure commande</div><div class="v" style="font-size:1.15rem">${m.bestOrder ? formatEuro(m.bestOrder.priceCents - m.bestOrder.shippingCents) : '—'}</div><div class="s">${m.bestOrder ? esc(m.bestOrder.buyer) + ' · ' + fmtDate(m.bestOrder.date) : ''}</div></button>
-      <div class="tile"><div class="k">Bénéfice moyen par carte</div>${Object.entries(m.avgCardCents).map(([g, c]) => `<div class="s"><span class="game g-${g}"></span>${GAMES[g]} : <b class="num">${formatEuro(c)}</b></div>`).join('') || '<div class="s">—</div>'}</div>
-    </div>`;
-  $$('#period .chip').forEach((c) => (c.onclick = () => { view_.period = c.dataset.p; renderDashboard(view, { state }); }));
-  $$('#games .chip').forEach((c) => (c.onclick = () => { view_.game = c.dataset.g; renderDashboard(view, { state }); }));
-  $('#cag').onclick = () => go('#/soldes/cagnotte');
-  if (m.bestOrder) $('#best').onclick = () => go('#/historique/' + m.bestOrder.id);
-  $('#cm').onclick = () => {
-    if (!state.editor) return;
-    const { panel, close } = sheet(`<h2 style="margin-top:0">Solde affiché sur Cardmarket</h2>
-      <label class="f">Montant (€)<input id="v" inputmode="decimal" placeholder="329,63"></label>
-      <button class="btn primary big" id="ok" style="margin-top:12px">Enregistrer</button>`);
-    $('#ok', panel).onclick = async () => {
-      const c = eurosToCents($('#v', panel).value);
-      if (!Number.isFinite(c)) return toast('Montant invalide');
-      await db.saveCmBalance(c); close(); await reload(); renderDashboard(view, { state });
-    };
-  };
+    <div class="h2row"><h2>Meilleurs acheteurs</h2>${seg('buyers', { count: 'Nb', total: 'Total' }, view_.buyersBy)}</div>
+    <ul class="list">${m.topBuyers.map((x) => `<li><div class="row"><div class="grow">${esc(x.buyer)}<div class="sub">${x.count} commande(s)</div></div><div class="amount">${formatEuro(x.profitCents)}</div></div></li>`).join('') || '<li class="sub">—</li>'}</ul>`;
+
+  const redraw = () => renderDashboard(view, { state });
+  $$('#period .chip').forEach((c) => (c.onclick = () => { view_.period = c.dataset.p; view_.unit = null; redraw(); }));
+  $$('#games .chip').forEach((c) => (c.onclick = () => { view_.game = c.dataset.g; redraw(); }));
+  $$('#unit button').forEach((c) => (c.onclick = () => { view_.unit = c.dataset.v; redraw(); }));
+  $$('#buyers button').forEach((c) => (c.onclick = () => { view_.buyersBy = c.dataset.v; redraw(); }));
+  $('#more').onclick = () => { view_.more = !view_.more; redraw(); };
+  $('#cag') && ($('#cag').onclick = () => go('#/soldes/cagnotte'));
+  if ($('#best') && m.bestOrder) $('#best').onclick = () => go('#/historique/' + m.bestOrder.id);
   wireTips(view);
+  wirePie(view);
 }

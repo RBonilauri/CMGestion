@@ -8,7 +8,7 @@ import { formatEuro } from '../money.js';
 import { $, $$, esc, sheet, toast, fmtDate, today, pct, eurosToCents } from './dom.js';
 import { reload, go } from '../app.js';
 
-const GAMES = { PCG: 'Pokémon', YGO: 'Yu-Gi-Oh', MTG: 'Magic' };
+const GAMES = { PCG: 'PCG', YGO: 'YGO', MTG: 'MTG' };
 
 export async function renderNewOrder(view, { state, param, hash }) {
   if (!state.editor) { view.innerHTML = '<p class="muted">Lecture seule.</p>'; return; }
@@ -110,7 +110,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
           <div class="chips" id="game">${Object.entries(GAMES).map(([g, n]) => `<button class="chip" data-g="${g}" aria-pressed="${draft.game === g}"><span class="game g-${g}"></span>${n}</button>`).join('')}</div></div>
         <div><span class="f muted" style="font-size:.8rem;font-weight:600">Livreur (a payé les FDP)</span>
           <div class="chips" id="ship">${['raf', 'yoyo'].map((s) => `<button class="chip" data-s="${s}" aria-pressed="${draft.shipper === s}">${names[s]}</button>`).join('')}</div></div>
-        ${draft.game === 'MTG' ? `<label class="f">Propriétaire des cartes Magic<select id="mtg">${accounts.map((a) => `<option value="${a.id}" ${a.id === (draft.mtgOwner || 'vb') ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
+        ${draft.game === 'MTG' ? `<label class="f">Propriétaire des cartes MTG<select id="mtg">${accounts.map((a) => `<option value="${a.id}" ${a.id === (draft.mtgOwner || 'vb') ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
         ${flagged.length ? `<div class="alert">⚠ ${flagged.length} carte(s) sans commentaire attribuée(s) à Yoyo : ${flagged.map((l) => esc(l.name)).join(', ')}. Oubli ? Touche la carte pour changer.</div>` : ''}
         ${unknown.length ? `<div class="alert err">${unknown.length} carte(s) avec un code inconnu à attribuer : ${unknown.map((l) => `${esc(l.name)} (« ${esc(l.comment)} »)`).join(', ')}</div>` : ''}
         <h2>Répartition</h2>
@@ -192,7 +192,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
         <div class="row"><label class="f grow">Prix payé (€)<input name="price" inputmode="decimal" required value="${val(d.priceCents)}"></label>
           <label class="f grow">FDP (€)<input name="ship" inputmode="decimal" value="${val(d.shippingCents ?? 0)}"></label></div>
         <label class="f">N° de commande Cardmarket (facultatif)<input name="no" inputmode="numeric" value="${esc(d.cmOrderNo || '')}"></label>
-        <div id="pcg"><h2>Montants par détenteur (Pokémon)</h2>
+        <div id="pcg"><h2>Montants par détenteur (PCG)</h2>
           ${friendRows.map((a) => `<label class="f">${esc(a.name)}<input name="acc_${a.id}" inputmode="decimal" value="${val(parts[a.id])}"></label>`).join('')}</div>
         <button class="btn primary big" type="submit">Continuer</button>
       </form>`;
