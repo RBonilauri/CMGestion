@@ -20,7 +20,7 @@ But : une web app, utilisée surtout au téléphone, où l'on **colle le texte d
 **Non-objectifs**
 - Connexion directe à Cardmarket (API réservée aux pros) : on passe par le copier-coller.
 - Gestion du stock / inventaire des cartes.
-- Répercuter dans le Sheets les modifications ou suppressions faites dans l'app (le Sheets reçoit uniquement les ajouts).
+- Mettre à jour le bloc « À percevoir » de gauche de l'onglet Virements (formules à soustractions) : c'est l'app qui fait foi pour les soldes.
 
 **Anti-objectifs** (échec même si « ça marche »)
 - Un solde faux ou inexplicable : chaque solde doit pouvoir se détailler ligne par ligne.
@@ -37,8 +37,8 @@ But : une web app, utilisée surtout au téléphone, où l'on **colle le texte d
 |---|---|---|
 | rb | Raf (R) | associé |
 | (vide) | Yoyo (Y) | associé — par défaut quand pas de commentaire, mais signalé « à vérifier » |
-| ry | Commun R+Y | cartes achetées ensemble par R et Y ; reçoit aussi tout le bénéfice YGO |
-| — | Cagnotte commissions | toutes les commissions ; l'argent reste sur Cardmarket, partagé 50/50 entre R et Y le jour où ils arrêtent |
+| ry | Commun R+Y | uniquement les cartes Pokémon achetées ensemble par R et Y |
+| — | Cagnotte R+Y | toutes les commissions + tout le bénéfice YGO ; l'argent reste sur Cardmarket, partagé 50/50 entre R et Y le jour où ils arrêtent |
 | rv | RV | cartes achetées ensemble par Raf et Vico |
 | lb | Lolo | ami |
 | v | Vico | ami |
@@ -52,10 +52,10 @@ Le commentaire peut contenir autre chose après le code (« rv HOLO », « v REV
 
 **Par jeu**
 - **PCG** : part de chaque compte = Σ (quantité × prix unitaire) de ses cartes. Somme des parts = bénéfice.
-- **YGO** : tout le bénéfice va au compte Commun R+Y.
+- **YGO** : tout le bénéfice va à la Cagnotte R+Y.
 - **MTG** : tout le bénéfice appartient à un seul propriétaire (VB par défaut, modifiable par commande) ; R+Y ne touchent que la commission.
 
-**Commissions** : chaque compte a un taux négocié, **y compris Raf et Yoyo sur leurs propres cartes** (ex. Raf PCG 15 %, cartes chères à 50 %/20 %) (ex. actuels : Coco 20 %, Macron 20 %, Orel 15 %, Vico 15 %, Ju 15 %, VB 15 %, Lolo 5 %). Le taux change avec le temps → stocké avec une **date d'effet** ; la commande prend le taux en vigueur à sa date. Le taux peut être **surchargé** sur une commande ou sur une carte précise (cartes chères à 50 %, 20 %, 25 %…). Part nette du compte = part × (1 − taux). Toute commission prélevée va à la **Cagnotte commissions** : elle n'est jamais versée, reste sur Cardmarket, et l'app affiche sa valeur et la moitié revenant à chacun (R, Y).
+**Commissions** : chaque compte a un taux négocié, **y compris Raf et Yoyo sur leurs propres cartes** (ex. Raf PCG 15 %, cartes chères à 50 %/20 %) (ex. actuels : Coco 20 %, Macron 20 %, Orel 15 %, Vico 15 %, Ju 15 %, VB 15 %, Lolo 5 %). Le taux change avec le temps → stocké avec une **date d'effet** ; la commande prend le taux en vigueur à sa date. Le taux peut être **surchargé** sur une commande ou sur une carte précise (cartes chères à 50 %, 20 %, 25 %…). Part nette du compte = part × (1 − taux). Toute commission prélevée va à la **Cagnotte R+Y** : elle n'est jamais versée, reste sur Cardmarket, et l'app affiche sa valeur et la moitié revenant à chacun (R, Y).
 
 **FDP** : les FDP sont avancés par le livreur → dus au livreur (R ou Y).
 
@@ -82,7 +82,7 @@ Choix de Raf : **A** (validé le 2026-12-14).
 Navigation par barre en bas (pouce) : **Tableau de bord · + Commande · Soldes · Historique**. Menu ⋯ : Comptes & taux, Versements, Import, Thème.
 
 **Tableau de bord** (écran d'accueil)
-- Bandeau : bénéfice du mois, nb commandes du mois, moyenne/jour, argent encore sur Cardmarket.
+- Bandeau : bénéfice du mois, nb commandes du mois, moyenne/jour, **solde Cardmarket** (le solde réel affiché sur le site, ex. 329,63 €, saisi d'un tap avec sa date de mise à jour ; l'app montre à côté le solde théorique = encaissé − versements − achats, et l'écart).
 - Graphique bénéfice par mois, empilé par jeu.
 - Répartition du bénéfice par compte (période choisie : mois / année / tout).
 - Top acheteurs, meilleure commande, prix moyen par carte par jeu.
@@ -114,7 +114,7 @@ Saisie manuelle possible (formulaire court) si le collage échoue. Contrôle blo
 - **Données** : un nouveau projet Supabase. Tables : `accounts` (code, nom, nature), `rates` (compte, taux, date_effet), `orders`, `order_lines` (carte, qté, prix unitaire, compte, taux surchargé), `allocations` (commande × compte : part, taux, commission, net — figées à la validation), `payments`, `profiles` (rôle). Vues SQL pour soldes et métriques.
 - **Rôles** : `editor` (R, Y) tout faire ; `reader` voit tout (tableau de bord, soldes, historique) en lecture seule, sans bouton de saisie. Connexion e-mail + mot de passe ou lien magique ; RLS sur toutes les tables.
 - **Lecture du collage** : fait dans la page (JS). Repères du texte Cardmarket : « Vente #n », ligne suivante = acheteur, « Payée: » + date, « Frais de port », « Total », « Remboursement x € envoyé », en-tête « Pokémon Cartes (n) » / équivalent YGO/MTG pour le jeu, puis par carte `Nx Nom (SET n°)`, nom localisé optionnel, `#n°`, état, commentaire optionnel, prix `x,xx €`. Vérifié sur une vraie commande : 108 articles, 3,58 € retrouvés exactement.
-- **Synchro Sheets** : un webhook de base Supabase sur insertion dans `orders` et `payments` appelle un **Apps Script** (déployé en application web, protégé par un secret partagé). Il ajoute dans **Ventes** une ligne au format actuel (A–T : valeurs + mêmes formules que les lignes existantes, colonnes de parts J–S) et dans **Virements** une ligne du journal (L–N : date, montant, receveur). Idempotence par n° de commande / id de versement mémorisés dans un onglet caché `_sync`. En cas d'échec, l'app affiche « non synchronisé » avec un bouton « Renvoyer ».
+- **Synchro Sheets** : un webhook de base Supabase sur **ajout, modification et suppression** dans `orders` et `payments` appelle un **Apps Script** (déployé en application web, protégé par un secret partagé). Il ajoute dans **Ventes** une ligne au format actuel (A–T : valeurs + mêmes formules que les lignes existantes, colonnes de parts J–S) et dans **Virements** une ligne du journal (L–N : date, montant, receveur). Chaque ligne du Sheets porte l'identifiant de l'app dans une **note** sur sa cellule A (Ventes) ou L (Virements), posée aussi sur les lignes historiques lors de l'import : modification = réécriture de la ligne trouvée par cette note ; suppression = **effacement du contenu** de la ligne (A–U) et non suppression de la ligne, car les tableaux de synthèse à droite de l'onglet Ventes (colonnes V et au-delà) partagent les mêmes lignes et seraient décalés. Ajout = après la dernière ligne remplie de la colonne A. Rejouer un même événement ne crée pas de doublon. En cas d'échec, l'app affiche « non synchronisé » avec un bouton « Renvoyer ».
 - **Import de l'historique** : script ponctuel lisant `CM_GESTION.xlsx` → 521 commandes avec leurs parts telles qu'enregistrées dans les colonnes J–S, journal des virements (L–N) → `payments`. Puis écran de raccord : solde calculé vs « À percevoir » du Sheets par compte, avec création d'un *ajustement* pour aligner.
 
 ## 7. Laissé au constructeur
@@ -125,9 +125,8 @@ Saisie manuelle possible (formulaire court) si le collage échoue. Contrôle blo
 
 ## 8. Choix faits par Claude (à vérifier)
 
-- Bénéfice YGO et cartes « ry » → compte Commun R+Y (distinct de la Cagnotte commissions) ; affiché avec la moitié de chacun.
 - Carte sans commentaire → Yoyo, avec alerte « oubli ? » avant validation.
 - Taux figés sur la commande au moment de la validation (changer un taux ne réécrit pas le passé).
-- « Argent sur Cardmarket » = Σ prix encaissés − versements − achats (indicatif, hors frais Cardmarket).
-- Sheets : ajouts seulement ; une modification dans l'app n'est pas répercutée.
+- Solde Cardmarket saisi à la main (Cardmarket ne le fournit pas autrement), comparé au solde théorique.
+- Suppression dans le Sheets = ligne vidée plutôt que supprimée (protège les tableaux de synthèse).
 - Historique importé avec les parts telles qu'enregistrées dans le Sheets, puis raccord des soldes par écritures d'ajustement.
