@@ -27,3 +27,8 @@ test('sans données', () => {
   assert.deepEqual(e.shippingDue, { raf: 0, yoyo: 0 });
   assert.equal(e.cagnotte.totalCents, 0);
 });
+
+test('un versement depuis la cagnotte la diminue', () => {
+  const b2 = balances(ORDERS, [...PAYMENTS, { date: '2026-11-30', amountCents: 100, kind: 'part', accountId: 'cagnotte', label: 'YGO - Raf' }]);
+  assert.equal(b2.cagnotte.totalCents, 1100 - 100);
+});

@@ -39,7 +39,7 @@ export function balances(orders, payments) {
   }
   for (const p of payments) if (p.kind === 'ajustement' && !accounts[p.accountId]) get(p.accountId).dueCents += p.amountCents;
 
-  const cagnotteTotal = commissions + (accounts.cagnotte?.netCents || 0);
+  const cagnotteTotal = commissions + (accounts.cagnotte?.netCents || 0) - (accounts.cagnotte?.paidCents || 0);
   return {
     accounts,
     detail,
