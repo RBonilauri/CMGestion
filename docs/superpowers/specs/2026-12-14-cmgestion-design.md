@@ -1,6 +1,6 @@
 # CMGestion — conception
 
-Date : 2026-12-14 · Dépôt : github.com/RBonilauri/CMGestion · Statut : à valider
+Date : 2026-12-14 · Dépôt : github.com/RBonilauri/CMGestion · Statut : validée le 2026-12-14
 
 ## 1. Intention
 
@@ -102,7 +102,7 @@ Livreur : (R) Y
  Remboursement 0,03 € → Commun R+Y
 [ Valider ]
 ```
-Saisie manuelle possible (formulaire court) si le collage échoue. Contrôle bloquant : Σ parts = bénéfice ; n° de commande déjà connu → refus.
+Variante (à faire en dernier, « on verra ») : un **favori magique** « CM → CMGestion » qui, lancé sur la page de commande Cardmarket déjà ouverte, envoie son texte à l'app (ouverture de l'app avec le texte dans l'ancre d'URL) — même lecture que le collage. Lire la commande à partir de sa seule URL est exclu (page derrière la connexion Cardmarket, interdit par leurs conditions). Saisie manuelle possible (formulaire court) si le collage échoue. Contrôle bloquant : Σ parts = bénéfice ; n° de commande déjà connu → refus.
 
 **Soldes** : une carte par compte (part brute, commission, net, versé, reste dû) + FDP dus à R et Y. Bouton « Enregistrer un versement ».
 
