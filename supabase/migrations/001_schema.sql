@@ -112,7 +112,7 @@ begin
   on conflict (id) do update set cm_order_no = excluded.cm_order_no, buyer = excluded.buyer, date = excluded.date,
     game = excluded.game, article_count = excluded.article_count, price_cents = excluded.price_cents,
     shipping_cents = excluded.shipping_cents, refund_cents = excluded.refund_cents, shipper = excluded.shipper,
-    remark = excluded.remark, sync_status = 'pending', updated_at = now();
+    remark = excluded.remark, sync_status = 'pending', updated_at = clock_timestamp();
   delete from order_lines where order_id = v_id;
   delete from allocations where order_id = v_id;
   insert into order_lines (order_id, qty, name, unit_cents, account_id, rate_override)

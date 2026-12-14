@@ -9,3 +9,8 @@ grant usage on schema auth to authenticated;
 grant usage on schema public to authenticated;
 alter default privileges in schema public grant all on tables to authenticated;
 alter default privileges in schema public grant all on sequences to authenticated;
+-- pg_net imité : les appels sont journalisés dans net.calls.
+create schema net;
+create table net.calls (id serial, url text, body jsonb);
+create function net.http_post(url text, headers jsonb, body jsonb) returns bigint language sql as $$
+  insert into net.calls (url, body) values (url, body) returning id::bigint $$;

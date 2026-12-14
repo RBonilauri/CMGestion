@@ -3,3 +3,5 @@ history.sql
 history-notes.json
 *.xlsx
 node_modules/
+supabase/functions/sheets-sync/sheet-rows.js
+supabase/functions/sheets-sync/money.js
