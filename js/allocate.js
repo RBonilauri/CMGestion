@@ -29,7 +29,16 @@ export function allocate(input, rates) {
   };
 
   if (game === 'YGO') {
-    add('cagnotte', profitCents, 0);
+    // Cartes perso (tirées par Raf ou Yoyo) : au propriétaire moins la taxe, qui va à la cagnotte ; le reste à la cagnotte.
+    let personal = 0;
+    for (const l of lines) {
+      if (!l.accountId || l.accountId === 'cagnotte') continue;
+      const cents = l.qty * l.unitCents;
+      const rate = l.rateOverride != null ? l.rateOverride : rateFor(l.accountId);
+      add(l.accountId, cents, Math.round(cents * rate));
+      personal += cents;
+    }
+    add('cagnotte', profitCents - personal, 0);
   } else if (game === 'MTG') {
     const owner = input.mtgOwner || 'vb';
     add(owner, profitCents, Math.round(profitCents * rateFor(owner)));

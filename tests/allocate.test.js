@@ -92,3 +92,22 @@ test('écart entre lignes et bénéfice bloque, montant affiché', () => {
   const r = allocate({ ...fixtureInput(), profitCents: 400 }, RATES);
   assert.match(r.errors.join(' '), /0,42/);
 });
+
+test('YGO : carte perso de Raf taxée 20 %, le reste à la cagnotte', () => {
+  const r = allocate({ game: 'YGO', date: D, profitCents: 2000, refundCents: 0, lines: [
+    { qty: 1, unitCents: 1500, accountId: 'raf', rateOverride: 0.2 },
+    { qty: 1, unitCents: 500, accountId: 'cagnotte' },
+  ] }, RATES);
+  assert.deepEqual(r.errors, []);
+  assert.equal(byId(r).raf.grossCents, 1500);
+  assert.equal(byId(r).raf.netCents, 1200);
+  assert.equal(byId(r).cagnotte.netCents, 500);
+  assert.equal(r.cagnotteCents, 300);
+});
+
+test('YGO sans carte perso : inchangé, tout à la cagnotte', () => {
+  const r = allocate({ game: 'YGO', date: D, profitCents: 2000, refundCents: 0, lines: [
+    { qty: 1, unitCents: 2000, accountId: 'cagnotte' },
+  ] }, RATES);
+  assert.deepEqual(r.allocations, [{ accountId: 'cagnotte', grossCents: 2000, rate: 0, commissionCents: 0, netCents: 2000 }]);
+});

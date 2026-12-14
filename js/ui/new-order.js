@@ -26,7 +26,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
     const o = state.data.orders.find((x) => x.id === param);
     if (!o) { view.innerHTML = '<p class="muted">Commande introuvable.</p>'; return; }
     const lines = await db.loadLines(o.id);
-    draft = { ...o, lines: lines.map((l) => ({ ...l, flag: 'ok' })), rateOverrides: overridesFrom(o), mtgOwner: o.game === 'MTG' ? o.allocations[0]?.accountId : undefined };
+    draft = { ...o, lines: lines.map((l) => ({ ...l, flag: 'ok', manual: true })), rateOverrides: overridesFrom(o), mtgOwner: o.game === 'MTG' ? o.allocations[0]?.accountId : undefined };
     if (!lines.length) return manual(draft);
     return review();
   }
@@ -67,9 +67,22 @@ export async function renderNewOrder(view, { state, param, hash }) {
     draft = {
       cmOrderNo: p.orderNo, buyer: p.buyer, date: p.paidAt || today(), game: p.game, articleCount: p.articleCount,
       priceCents: p.totalCents, shippingCents: p.shippingCents, refundCents: p.refundCents, shipper: me, remark: '',
-      rateOverrides: {}, lines: p.lines.map((l) => ({ ...l, ...resolveOwner(l.comment, codeMap) })),
+      rateOverrides: {}, lines: p.lines.map((l) => ({ ...l })),
     };
+    assignOwners();
     review();
+  }
+
+  // Détenteurs selon le jeu : Pokémon → code du commentaire (sans commentaire = Yoyo) ;
+  // Yu-Gi-Oh → cagnotte, sauf code connu ou carte perso attribuée à la main. Les choix faits à la main sont gardés.
+  function assignOwners() {
+    for (const l of draft.lines) {
+      if (l.manual) continue;
+      if (draft.game === 'YGO') {
+        const r = resolveOwner(l.comment, codeMap);
+        Object.assign(l, r.flag === 'ok' ? r : { accountId: 'cagnotte', flag: 'ok' });
+      } else Object.assign(l, resolveOwner(l.comment, codeMap));
+    }
   }
 
   function compute() {
@@ -82,8 +95,8 @@ export async function renderNewOrder(view, { state, param, hash }) {
   function review() {
     const r = draft.game ? compute() : { allocations: [], cagnotteCents: 0, errors: ['Choisis le jeu.'] };
     const profit = draft.priceCents - draft.shippingCents;
-    const flagged = draft.lines.filter((l) => l.flag === 'default-yoyo');
-    const unknown = draft.lines.filter((l) => !l.accountId);
+    const flagged = draft.game === 'PCG' ? draft.lines.filter((l) => l.flag === 'default-yoyo') : [];
+    const unknown = draft.game === 'MTG' ? [] : draft.lines.filter((l) => !l.accountId);
     const order = ['raf', 'yoyo', 'commun', 'rv', ...accounts.map((a) => a.id)];
     const allocs = [...r.allocations].sort((a, b) => order.indexOf(a.accountId) - order.indexOf(b.accountId));
     view.innerHTML = `
@@ -111,7 +124,8 @@ export async function renderNewOrder(view, { state, param, hash }) {
           <li><div class="row"><div class="grow sub">Commissions → Cagnotte R+Y</div><div class="amount">${formatEuro(r.cagnotteCents)}</div></div></li>
         </ul>
         ${draft.refundCents ? `<p class="muted" style="font-size:.85rem">Remboursement acheteur ${formatEuro(draft.refundCents)} retiré du Commun R+Y.</p>` : ''}
-        ${draft.game === 'PCG' && draft.lines.length ? `<details><summary class="muted">Voir les ${draft.lines.length} cartes</summary>
+        ${draft.game === 'YGO' && draft.lines.length ? '<p class="muted" style="font-size:.85rem">Carte tirée par toi ou Yoyo ? Ouvre la liste et touche-la pour l\'attribuer avec sa taxe.</p>' : ''}
+        ${draft.game !== 'MTG' && draft.lines.length ? `<details ${draft.game === 'YGO' ? 'open' : ''}><summary class="muted">Voir les ${draft.lines.length} cartes</summary>
           <ul class="list" id="lines">${draft.lines.map((l, i) => `
             <li class="tap" data-i="${i}"><div class="row"><div class="grow">${l.qty > 1 ? l.qty + '× ' : ''}${esc(l.name)}
               <div class="sub">${esc(l.comment || 'sans commentaire')} → ${esc(names[l.accountId] || 'à attribuer')}${l.rateOverride != null ? ' · ' + pct(l.rateOverride) : ''}</div></div>
@@ -120,7 +134,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
         ${r.errors.length ? `<div class="alert err">${r.errors.map(esc).join('<br>')}</div>` : ''}
         <button class="btn primary big" id="save" ${r.errors.length ? 'disabled' : ''}>${draft.id ? 'Enregistrer les modifications' : 'Valider la commande'}</button>
       </div>`;
-    $$('#game .chip').forEach((b) => (b.onclick = () => { draft.game = b.dataset.g; review(); }));
+    $$('#game .chip').forEach((b) => (b.onclick = () => { draft.game = b.dataset.g; assignOwners(); review(); }));
     $$('#ship .chip').forEach((b) => (b.onclick = () => { draft.shipper = b.dataset.s; review(); }));
     $('#mtg') && ($('#mtg').onchange = (e) => { draft.mtgOwner = e.target.value; review(); });
     $('#remark').oninput = (e) => (draft.remark = e.target.value);
@@ -151,11 +165,12 @@ export async function renderNewOrder(view, { state, param, hash }) {
       <h2 style="margin-top:0">${esc(l.name)}</h2>
       <p class="muted">Commentaire : ${esc(l.comment || 'aucun')} · ${formatEuro(l.unitCents * l.qty)}</p>
       <label class="f">Détenteur<select id="acc"><option value="">— à attribuer —</option>${accounts.map((a) => `<option value="${a.id}" ${a.id === l.accountId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
-      <label class="f" style="margin-top:10px">Taux spécial pour cette carte (%)<input id="r" inputmode="decimal" value="${l.rateOverride != null ? Math.round(l.rateOverride * 1000) / 10 : ''}" placeholder="taux du détenteur"></label>
+      <label class="f" style="margin-top:10px">${draft.game === 'YGO' ? 'Taxe convenue (%)' : 'Taux spécial pour cette carte (%)'}<input id="r" inputmode="decimal" value="${l.rateOverride != null ? Math.round(l.rateOverride * 1000) / 10 : ''}" placeholder="taux du détenteur"></label>
       <button class="btn primary big" id="ok" style="margin-top:12px">OK</button>`);
     $('#ok', panel).onclick = () => {
       l.accountId = $('#acc', panel).value || null;
       l.flag = l.accountId ? 'ok' : 'unknown';
+      l.manual = true;
       const v = $('#r', panel).value;
       l.rateOverride = v === '' ? undefined : Number(v.replace(',', '.')) / 100;
       close(); review();
