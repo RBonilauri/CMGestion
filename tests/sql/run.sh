@@ -8,6 +8,6 @@ trap "su postgres -c '$PG/pg_ctl -D $D/data stop -m fast >/dev/null'; rm -rf $D"
 Q="psql -h $D -p 54329 -U postgres -v ON_ERROR_STOP=1 -q"
 cd "$(dirname "$0")/../.."
 $Q -f tests/sql/supabase-stub.sql
-for f in supabase/migrations/*.sql; do case $f in *004_hardening*) continue;; esac; grep -v "^create extension" "$f" | $Q; done  # extensions imitées dans le stub
+for f in supabase/migrations/*.sql; do case $f in *004_hardening*|*006_service*) continue;; esac; grep -v "^create extension" "$f" | $Q; done  # extensions imitées dans le stub
 $Q -f supabase/seed.sql
 for t in tests/sql/rls.sql tests/sql/sync.sql; do $Q -f $t 2>&1 | sed "s/^psql:[^ ]* //"; done
