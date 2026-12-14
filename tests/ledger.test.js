@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { balances } from '../js/ledger.js';
+import { ORDERS, PAYMENTS } from './data.js';
+
+const b = balances(ORDERS, PAYMENTS);
+
+test('dû par compte = net − versé + ajustement', () => {
+  assert.deepEqual(b.accounts.vico, { grossCents: 2600, commissionCents: 390, netCents: 2210, paidCents: 1000, dueCents: 1210 });
+  assert.equal(b.accounts.vb.dueCents, 850 + 50);
+  assert.equal(b.accounts.commun.dueCents, -10);
+});
+test('FDP dus au livreur', () => {
+  assert.deepEqual(b.shippingDue, { raf: 600 - 300, yoyo: 400 });
+});
+test('cagnotte = commissions + bénéfice YGO, moitié chacun', () => {
+  assert.deepEqual(b.cagnotte, { totalCents: 90 + 60 + 300 + 150 + 500, halfCents: 550 });
+});
+test('solde Cardmarket théorique', () => {
+  assert.equal(b.theoreticalCmCents, 5500 - 10 - 1000 - 300 - 500);
+});
+test('détail ligne par ligne d\'un solde', () => {
+  assert.deepEqual(b.detail.vico.map((d) => d.cents), [510, 1700, -1000]);
+});
+test('sans données', () => {
+  const e = balances([], []);
+  assert.deepEqual(e.shippingDue, { raf: 0, yoyo: 0 });
+  assert.equal(e.cagnotte.totalCents, 0);
+});
