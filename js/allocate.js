@@ -39,7 +39,8 @@ export function allocate(input, rates, referrals = []) {
     acc.set(id, a);
   };
 
-  if (game === 'YGO') {
+  const mixed = lines.some((l) => l.game && l.game !== game);
+  if (game === 'YGO' && !mixed) {
     // Cartes perso (tirées par Raf ou Yoyo) : au propriétaire moins la taxe, qui va à la cagnotte ; le reste à la cagnotte.
     let personal = 0;
     for (const l of lines) {
@@ -50,7 +51,7 @@ export function allocate(input, rates, referrals = []) {
       personal += cents;
     }
     add('cagnotte', profitCents - personal, 0);
-  } else if (game === 'MTG') {
+  } else if (game === 'MTG' && !mixed) {
     const owner = input.mtgOwner || 'vb';
     add(owner, profitCents, Math.round(profitCents * rateFor(owner)));
   } else {

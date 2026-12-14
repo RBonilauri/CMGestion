@@ -150,3 +150,23 @@ test('parrainage pas encore en vigueur → ignoré', () => {
   assert.equal(byId(r).rv.netCents, 1000);
   assert.equal(byId(r).yoyo, undefined);
 });
+
+test('commande mixte : cartes PCG aux détenteurs, cartes YGO à la cagnotte', () => {
+  const r = allocate({ game: 'PCG', date: D, profitCents: 304, refundCents: 0, lines: [
+    { qty: 1, unitCents: 176, accountId: 'raf', game: 'PCG' },
+    { qty: 1, unitCents: 128, accountId: 'cagnotte', game: 'YGO' },
+  ] }, RATES);
+  assert.deepEqual(r.errors, []);
+  assert.equal(byId(r).raf.commissionCents, 26);
+  assert.equal(byId(r).cagnotte.netCents, 128);
+  assert.equal(r.allocations.reduce((s, a) => s + a.netCents + a.commissionCents, 0), 304);
+});
+
+test('commande mixte : carte YGO perso de Yoyo avec sa taxe', () => {
+  const r = allocate({ game: 'PCG', date: D, profitCents: 1100, refundCents: 0, lines: [
+    { qty: 1, unitCents: 100, accountId: 'coco', game: 'PCG' },
+    { qty: 1, unitCents: 1000, accountId: 'yoyo', rateOverride: 0.25, game: 'YGO' },
+  ] }, RATES);
+  assert.equal(byId(r).yoyo.netCents, 750);
+  assert.equal(r.cagnotteCents, 20 + 250);
+});

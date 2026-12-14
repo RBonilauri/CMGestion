@@ -47,23 +47,25 @@ export function parseOrder(text) {
     .filter(Boolean)
     .reduce((s, m) => s + parseEuro(m[1]), 0);
 
-  let game = null;
-  let iCards = -1;
-  for (let i = 0; i < lines.length; i++) {
-    const hit = GAME_HEADERS.find(([re]) => re.test(lines[i]));
-    if (hit) { game = hit[1]; iCards = i; break; }
-  }
+  // Une commande peut mêler plusieurs jeux : une section « <Jeu> Cartes (n) » par jeu.
+  const gameAt = (l) => GAME_HEADERS.find(([re]) => re.test(l))?.[1];
+  const iCards = lines.findIndex((l) => gameAt(l));
+  const game = iCards >= 0 ? gameAt(lines[iCards]) : null;
+  const games = [...new Set(lines.map(gameAt).filter(Boolean))];
 
   // Cartes : de « Nx Nom » jusqu'à la ligne prix.
   const cards = [];
   let cur = null;
+  let section = game;
   for (let i = Math.max(iCards, iNo); i < lines.length; i++) {
     const l = lines[i];
+    const g = gameAt(l);
+    if (g) { section = g; cur = null; continue; }
     const start = l.match(CARD_START);
     if (start) { cur = { qty: +start[1], name: start[2], body: [] }; continue; }
     if (!cur) continue;
     if (PRICE_LINE.test(l)) {
-      cards.push({ qty: cur.qty, name: cur.name, unitCents: parseEuro(l), comment: commentOf(cur.body) });
+      cards.push({ qty: cur.qty, name: cur.name, unitCents: parseEuro(l), comment: commentOf(cur.body), game: section });
       cur = null;
       continue;
     }
@@ -76,6 +78,7 @@ export function parseOrder(text) {
     buyer,
     paidAt: dateAfter(lines, 'Payée:') || dateAfter(lines, 'À payer:'),
     game,
+    games,
     articleCount,
     itemsCents: Number.isFinite(itemsCents) ? itemsCents : totalCents - shippingCents,
     shippingCents: Number.isFinite(shippingCents) ? shippingCents : 0,

@@ -51,3 +51,14 @@ test('collage depuis le texte de page (lignes avec retours Windows)', () => {
   assert.equal(o.itemsCents, 358);
   assert.equal(o.lines.length > 0, true);
 });
+
+test('commande mixte : chaque carte porte le jeu de sa section', () => {
+  const txt = fixture('order-pcg.txt').replace(/^.*1x\tRaikou/m, (m) => `Yu-Gi-Oh! Cartes (4)\n\t\t\tNom\tInfo.\tPrix\n${m}`);
+  const o = parseOrder(txt);
+  assert.equal(o.game, 'PCG');
+  assert.deepEqual(o.games, ['PCG', 'YGO']);
+  assert.equal(o.lines.find((l) => l.name.startsWith('Bill')).game, 'PCG');
+  assert.equal(o.lines.find((l) => l.name.startsWith('Raikou')).game, 'YGO');
+  assert.equal(o.lines.filter((l) => l.game === 'YGO').length, 4);
+  assert.equal(o.lines.reduce((s, l) => s + l.qty * l.unitCents, 0), 358);
+});

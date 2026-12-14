@@ -49,6 +49,7 @@ async function detail(view, state, id) {
         <div class="num" style="margin-top:6px">${formatEuro(o.priceCents)} − FDP ${formatEuro(o.shippingCents)} = <b>${formatEuro(o.priceCents - o.shippingCents)}</b></div>
         ${o.refundCents ? `<div class="muted">Remboursement acheteur ${formatEuro(o.refundCents)}</div>` : ''}
         ${o.remark ? `<div class="muted">${esc(o.remark)}</div>` : ''}
+        ${new Set(lines.map((l) => l.game || o.game)).size > 1 ? `<div class="muted">Commande mixte : ${['PCG','YGO','MTG'].map((g) => [g, lines.filter((l) => (l.game || o.game) === g).reduce((t, l) => t + l.qty * l.unitCents, 0)]).filter(([, c]) => c).map(([g, c]) => `${g} ${formatEuro(c)}`).join(' + ')}</div>` : ''}
       </div>
       <ul class="list">
         ${o.allocations.filter((a) => a !== potAlloc).map((a) => `<li><div class="row"><div class="grow"><span class="t">${esc(names[a.accountId] || a.accountId)}</span>

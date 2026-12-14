@@ -38,12 +38,13 @@ Deno.serve(async (req) => {
     }
     let values;
     if (table === 'orders') {
-      const { data: o, error } = await db.from('orders').select('*, allocations(*)').eq('id', id).single();
+      const { data: o, error } = await db.from('orders').select('*, allocations(*), order_lines(*)').eq('id', id).single();
       if (error) throw error;
       values = ventesRow(
         { buyer: o.buyer, date: o.date, game: o.game, articleCount: o.article_count, priceCents: o.price_cents,
           shippingCents: o.shipping_cents, refundCents: o.refund_cents, shipper: o.shipper, remark: o.remark },
         o.allocations.map((a: any) => ({ accountId: a.account_id, grossCents: a.gross_cents })),
+        (o.order_lines || []).map((l: any) => ({ qty: l.qty, unitCents: l.unit_cents, accountId: l.account_id, game: l.game })),
       );
     } else {
       const [{ data: p, error }, { data: accounts }] = await Promise.all([

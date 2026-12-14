@@ -67,7 +67,8 @@ export async function renderNewOrder(view, { state, param, hash }) {
     draft = {
       cmOrderNo: p.orderNo, buyer: p.buyer, date: p.paidAt || today(), game: p.game, articleCount: p.articleCount,
       priceCents: p.totalCents, shippingCents: p.shippingCents, refundCents: p.refundCents, shipper: me, remark: '',
-      rateOverrides: {}, lines: p.lines.map((l) => ({ ...l })),
+      // Une seule section : les cartes suivent le jeu choisi ; plusieurs : chaque carte garde le sien.
+      rateOverrides: {}, lines: p.lines.map((l) => ({ ...l, game: (p.games || []).length > 1 ? l.game : undefined })),
     };
     assignOwners();
     review();
@@ -75,13 +76,18 @@ export async function renderNewOrder(view, { state, param, hash }) {
 
   // Détenteurs selon le jeu : Pokémon → code du commentaire (sans commentaire = Yoyo) ;
   // Yu-Gi-Oh → cagnotte, sauf code connu ou carte perso attribuée à la main. Les choix faits à la main sont gardés.
+  // Commande mixte : chaque carte suit le jeu de sa section ; MTG → propriétaire Magic.
+  function gameOf(l) { return l.game || draft.game; }
+  function isMixed() { return new Set(draft.lines.map(gameOf)).size > 1; }
   function assignOwners() {
     for (const l of draft.lines) {
       if (l.manual) continue;
-      if (draft.game === 'YGO') {
+      const g = gameOf(l);
+      if (g === 'YGO') {
         const r = resolveOwner(l.comment, codeMap);
         Object.assign(l, r.flag === 'ok' ? r : { accountId: 'cagnotte', flag: 'ok' });
-      } else Object.assign(l, resolveOwner(l.comment, codeMap));
+      } else if (g === 'MTG') Object.assign(l, { accountId: draft.mtgOwner || 'vb', flag: 'ok' });
+      else Object.assign(l, resolveOwner(l.comment, codeMap));
     }
   }
 
@@ -95,8 +101,11 @@ export async function renderNewOrder(view, { state, param, hash }) {
   function review() {
     const r = draft.game ? compute() : { allocations: [], cagnotteCents: 0, errors: ['Choisis le jeu.'] };
     const profit = draft.priceCents - draft.shippingCents;
-    const flagged = draft.game === 'PCG' ? draft.lines.filter((l) => l.flag === 'default-yoyo') : [];
-    const unknown = draft.game === 'MTG' ? [] : draft.lines.filter((l) => !l.accountId);
+    const flagged = draft.lines.filter((l) => gameOf(l) === 'PCG' && l.flag === 'default-yoyo');
+    const unknown = draft.lines.filter((l) => !l.accountId);
+    const mixed = isMixed();
+    const split = {};
+    for (const l of draft.lines) split[gameOf(l)] = (split[gameOf(l)] || 0) + l.qty * l.unitCents;
     const order = ['raf', 'yoyo', 'commun', 'rv', ...accounts.map((a) => a.id)];
     const allocs = [...r.allocations].filter((a) => !(a.accountId === 'cagnotte' && draft.game !== 'YGO')).sort((a, b) => order.indexOf(a.accountId) - order.indexOf(b.accountId));
     view.innerHTML = `
@@ -110,7 +119,8 @@ export async function renderNewOrder(view, { state, param, hash }) {
           <div class="chips" id="game">${Object.entries(GAMES).map(([g, n]) => `<button class="chip" data-g="${g}" aria-pressed="${draft.game === g}"><span class="game g-${g}"></span>${n}</button>`).join('')}</div></div>
         <div><span class="f muted" style="font-size:.8rem;font-weight:600">Livreur (a payé les FDP)</span>
           <div class="chips" id="ship">${['raf', 'yoyo'].map((s) => `<button class="chip" data-s="${s}" aria-pressed="${draft.shipper === s}">${names[s]}</button>`).join('')}</div></div>
-        ${draft.game === 'MTG' ? `<label class="f">Propriétaire des cartes MTG<select id="mtg">${accounts.map((a) => `<option value="${a.id}" ${a.id === (draft.mtgOwner || 'vb') ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
+        ${mixed ? `<div class="alert">Commande mixte : ${Object.entries(split).map(([g, c]) => `<span class="game g-${g}"></span>${g} ${formatEuro(c)}`).join(' + ')}. Chaque carte est répartie selon son jeu.</div>` : ''}
+        ${draft.game === 'MTG' || split.MTG ? `<label class="f">Propriétaire des cartes MTG<select id="mtg">${accounts.map((a) => `<option value="${a.id}" ${a.id === (draft.mtgOwner || 'vb') ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
         ${flagged.length ? `<div class="alert">⚠ ${flagged.length} carte(s) sans commentaire attribuée(s) à Yoyo : ${flagged.map((l) => esc(l.name)).join(', ')}. Oubli ? Touche la carte pour changer.</div>` : ''}
         ${unknown.length ? `<div class="alert err">${unknown.length} carte(s) avec un code inconnu à attribuer : ${unknown.map((l) => `${esc(l.name)} (« ${esc(l.comment)} »)`).join(', ')}</div>` : ''}
         <h2>Répartition</h2>
@@ -124,10 +134,10 @@ export async function renderNewOrder(view, { state, param, hash }) {
           <li><div class="row"><div class="grow sub">Commissions → Cagnotte R+Y${(state.data.referrals || []).length ? ' (après parrainages)' : ''}</div><div class="amount">${formatEuro(r.cagnotteCents)}</div></div></li>
         </ul>
         ${draft.refundCents ? `<p class="muted" style="font-size:.85rem">Remboursement acheteur ${formatEuro(draft.refundCents)} retiré du Commun R+Y.</p>` : ''}
-        ${draft.game === 'YGO' && draft.lines.length ? '<p class="muted" style="font-size:.85rem">Carte tirée par toi ou Yoyo ? Ouvre la liste et touche-la pour l\'attribuer avec sa taxe.</p>' : ''}
-        ${draft.game !== 'MTG' && draft.lines.length ? `<details ${draft.game === 'YGO' ? 'open' : ''}><summary class="muted">Voir les ${draft.lines.length} cartes</summary>
+        ${(draft.game === 'YGO' || split.YGO) && draft.lines.length ? '<p class="muted" style="font-size:.85rem">Carte tirée par toi ou Yoyo ? Ouvre la liste et touche-la pour l\'attribuer avec sa taxe.</p>' : ''}
+        ${(draft.game !== 'MTG' || mixed) && draft.lines.length ? `<details ${draft.game === 'YGO' || split.YGO ? 'open' : ''}><summary class="muted">Voir les ${draft.lines.length} cartes</summary>
           <ul class="list" id="lines">${draft.lines.map((l, i) => `
-            <li class="tap" data-i="${i}"><div class="row"><div class="grow">${l.qty > 1 ? l.qty + '× ' : ''}${esc(l.name)}
+            <li class="tap" data-i="${i}"><div class="row"><div class="grow">${mixed ? `<span class="game g-${gameOf(l)}"></span>` : ''}${l.qty > 1 ? l.qty + '× ' : ''}${esc(l.name)}
               <div class="sub">${esc(l.comment || 'sans commentaire')} → ${esc(names[l.accountId] || 'à attribuer')}${l.rateOverride != null ? ' · ' + pct(l.rateOverride) : ''}</div></div>
               <div class="amount">${formatEuro(l.unitCents * l.qty)}</div></div></li>`).join('')}</ul></details>` : ''}
         <label class="f">Remarque<input id="remark" value="${esc(draft.remark || '')}"></label>
@@ -136,7 +146,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
       </div>`;
     $$('#game .chip').forEach((b) => (b.onclick = () => { draft.game = b.dataset.g; assignOwners(); review(); }));
     $$('#ship .chip').forEach((b) => (b.onclick = () => { draft.shipper = b.dataset.s; review(); }));
-    $('#mtg') && ($('#mtg').onchange = (e) => { draft.mtgOwner = e.target.value; review(); });
+    $('#mtg') && ($('#mtg').onchange = (e) => { draft.mtgOwner = e.target.value; assignOwners(); review(); });
     $('#remark').oninput = (e) => (draft.remark = e.target.value);
     $$('#allocs li[data-acc]').forEach((li) => (li.onclick = () => editAccountRate(li.dataset.acc)));
     $$('#lines li').forEach((li) => (li.onclick = () => editLine(+li.dataset.i)));
@@ -233,7 +243,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
         return;
       }
       const order = { ...draft };
-      const id = await db.saveOrder({ order, lines: draft.lines.map(({ qty, name, unitCents, accountId, rateOverride }) => ({ qty, name, unitCents, accountId, rateOverride })), allocations: r.allocations });
+      const id = await db.saveOrder({ order, lines: draft.lines.map(({ qty, name, unitCents, accountId, rateOverride, game }) => ({ qty, name, unitCents, accountId, rateOverride, game })), allocations: r.allocations });
       await reload();
       toast(draft.id ? 'Commande modifiée' : 'Commande enregistrée');
       go(`#/historique/${id}`);

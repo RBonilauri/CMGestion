@@ -63,3 +63,22 @@ test('versements → Virements L–N', () => {
   assert.deepEqual(virementsRow({ date: '2025-03-30', amountCents: 14400, kind: 'achat', accountId: null, label: 'RA04' }, NAMES), ['2025-03-30', 144, 'RA04']);
   assert.deepEqual(virementsRow({ date: '2025-03-30', amountCents: 500, kind: 'part', accountId: 'vico', label: 'PCG - Vico ' }, NAMES), ['2025-03-30', 5, 'PCG - Vico ']);
 });
+
+test('commande mixte → H = cartes YGO, parts J–R = cartes PCG seulement, S hors YGO', () => {
+  const order = { buyer: 'glutohandz', date: '2026-04-24', game: 'PCG', articleCount: 108, priceCents: 928, shippingCents: 624, refundCents: 0, shipper: 'yoyo' };
+  const lines = [
+    { qty: 1, unitCents: 52, accountId: 'vico', game: 'PCG' },
+    { qty: 1, unitCents: 104, accountId: 'rv', game: 'PCG' },
+    { qty: 1, unitCents: 20, accountId: 'yoyo', game: 'PCG' },
+    { qty: 1, unitCents: 100, accountId: 'cagnotte', game: 'YGO' },
+    { qty: 1, unitCents: 28, accountId: 'raf', game: 'YGO' },
+  ];
+  const r = ventesRow(order, [], lines);
+  assert.equal(r[col('H')], 1.28);
+  assert.equal(r[col('I')], 0);
+  assert.equal(r[col('K')], 0.52);
+  assert.equal(r[col('P')], 1.04);
+  assert.equal(r[col('R')], 0);
+  assert.equal(r[col('S')], '=IF(C{r}="PCG", G{r}-H{r}-I{r}-SUM(J{r}:R{r}), 0)');
+  assert.match(r[col('U')], /mixte/);
+});

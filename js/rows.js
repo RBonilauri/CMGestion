@@ -17,8 +17,8 @@ export const toDbOrder = (o) => ({
   price_cents: o.priceCents, shipping_cents: o.shippingCents, refund_cents: o.refundCents || 0, shipper: o.shipper, remark: o.remark || null,
 });
 
-export const fromDbLine = (l) => ({ qty: l.qty, name: l.name, unitCents: l.unit_cents, accountId: l.account_id, rateOverride: l.rate_override == null ? undefined : Number(l.rate_override) });
-export const toDbLine = (l) => ({ qty: l.qty, name: l.name, unit_cents: l.unitCents, account_id: l.accountId, rate_override: l.rateOverride ?? null });
+export const fromDbLine = (l) => ({ qty: l.qty, name: l.name, unitCents: l.unit_cents, accountId: l.account_id, rateOverride: l.rate_override == null ? undefined : Number(l.rate_override), game: l.game || undefined });
+export const toDbLine = (l) => ({ qty: l.qty, name: l.name, unit_cents: l.unitCents, account_id: l.accountId, rate_override: l.rateOverride ?? null, game: l.game ?? null });
 
 export const fromDbPayment = (p) => ({
   id: p.id, date: p.date, amountCents: p.amount_cents, kind: p.kind, accountId: p.account_id, label: p.label, syncStatus: p.sync_status,
