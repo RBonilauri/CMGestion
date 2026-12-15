@@ -8,16 +8,23 @@ const KINDS = { part: 'Part versée', fdp: 'FDP remboursés', achat: 'Achat / r�
 
 export function renderPayments(view, { state }) {
   const names = Object.fromEntries(state.data.accounts.map((a) => [a.id, a.name]));
-  const list = [...state.data.payments].sort((a, b) => b.date.localeCompare(a.date));
-  view.innerHTML = `
-    ${state.editor ? '<button class="btn primary big" id="add">Nouveau versement</button>' : ''}
-    <ul class="list" style="margin-top:12px">
-      ${list.map((p) => `<li class="${state.editor ? 'tap' : ''}" data-id="${p.id}"><div class="row"><div class="grow">
+  const all = [...state.data.payments].sort((a, b) => b.date.localeCompare(a.date));
+  // Corrections : ajustements et lignes de raccord créées à l'import (aucun argent n'a bougé).
+  const isCorrection = (p) => p.kind === 'ajustement' || /^(Raccord historique|Cartes YGO perso)/.test(p.label || '');
+  const real = all.filter((p) => !isCorrection(p));
+  const fixes = all.filter(isCorrection);
+  const item = (p) => `<li class="${state.editor ? 'tap' : ''}" data-id="${p.id}"><div class="row"><div class="grow">
         <div class="t">${p.kind === 'achat' ? esc(p.label || 'Achat') : esc(names[p.accountId] || p.accountId)}
           ${p.syncStatus === 'error' ? '<span class="badge err">non synchronisé</span>' : p.syncStatus === 'pending' ? '<span class="badge warn">en attente Sheets</span>' : ''}</div>
         <div class="sub num">${fmtDate(p.date)} · ${KINDS[p.kind]}${p.label && p.kind !== 'achat' ? ' · ' + esc(p.label) : ''}</div></div>
-        <div class="amount">${formatEuro(p.amountCents)}</div></div></li>`).join('') || '<li class="sub">Aucun versement</li>'}
-    </ul>`;
+        <div class="amount">${formatEuro(p.amountCents)}</div></div></li>`;
+  view.innerHTML = `
+    ${state.editor ? '<button class="btn primary big" id="add">Nouveau versement</button>' : ''}
+    <h2>Versements</h2>
+    <ul class="list">${real.map(item).join('') || '<li class="sub">Aucun versement</li>'}</ul>
+    ${fixes.length ? `<details style="margin-top:16px"><summary class="muted">Corrections de raccord (${fixes.length})</summary>
+      <p class="muted" style="font-size:.82rem">Écritures qui alignent les soldes de l'app sur ton Sheets (import de l'historique, ajustements). Aucun argent n'a bougé et elles ne sont pas copiées dans le Sheets.</p>
+      <ul class="list">${fixes.map(item).join('')}</ul></details>` : ''}`;
   if (!state.editor) return;
   $('#add').onclick = () => form(state, names, { date: today(), kind: 'part' });
   $$('li[data-id]', view).forEach((li) => (li.onclick = () => form(state, names, state.data.payments.find((p) => p.id === li.dataset.id))));
