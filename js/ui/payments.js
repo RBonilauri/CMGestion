@@ -23,7 +23,7 @@ export function renderPayments(view, { state }) {
     <h2>Versements</h2>
     <ul class="list">${real.map(item).join('') || '<li class="sub">Aucun versement</li>'}</ul>
     ${fixes.length ? `<details style="margin-top:16px"><summary class="muted">Corrections de raccord (${fixes.length})</summary>
-      <p class="muted" style="font-size:.82rem">Écritures qui alignent les soldes de l'app sur ton Sheets (import de l'historique, ajustements). Aucun argent n'a bougé et elles ne sont pas copiées dans le Sheets.</p>
+      <p class="muted" style="font-size:.82rem">Écritures qui alignent les soldes de l'app sur ton Sheets (import de l'historique, ajustements). Aucun argent n'a bougé ; celles créées à l'import n'ont pas été copiées dans le Sheets.</p>
       <ul class="list">${fixes.map(item).join('')}</ul></details>` : ''}`;
   if (!state.editor) return;
   $('#add').onclick = () => form(state, names, { date: today(), kind: 'part' });
