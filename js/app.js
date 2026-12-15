@@ -103,6 +103,13 @@ async function start() {
   route();
 }
 
+// Service worker : toujours la dernière version publiée (voir sw.js).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}
+
 start().catch((e) => { $('#view').innerHTML = `<div class="alert err">${esc(e.message || e)}</div>`; });
 
 export { toast };
