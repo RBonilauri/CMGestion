@@ -53,6 +53,11 @@ export function renderDashboard(view, { state }) {
     <div class="tiles" style="margin-top:12px">
       <div class="tile"><div class="k">Bénéfice ${r.label}</div><div class="v">${formatEuro(m.profitCents)}</div><div class="s">${formatEuro(m.perDayCents)} / jour</div></div>
       <div class="tile"><div class="k">Commandes</div><div class="v">${m.orderCount}</div><div class="s">${m.orderCount ? formatEuro(Math.round(m.profitCents / m.orderCount)) + ' en moyenne' : '—'}</div></div>
+      <div class="tile" style="grid-column:1/-1"><div class="row"><div class="grow"><div class="k">Cartes vendues ${r.label}</div><div class="v">${m.cards.total.toLocaleString('fr-FR')}</div></div>
+        <div class="s" style="text-align:right">${m.cards.perOrder ? `${String(m.cards.perOrder).replace('.', ',')} par commande` : ''}</div></div>
+        ${m.cards.total ? `<div class="splitbar">${['PCG', 'YGO', 'MTG'].filter((g) => m.cards.byGame[g]).map((g) => `<span class="g-${g}" style="flex:${m.cards.byGame[g]}"></span>`).join('')}</div>
+        <div class="row" style="flex-wrap:wrap;gap:4px 14px;margin-top:8px">${['PCG', 'YGO', 'MTG'].filter((g) => m.cards.byGame[g]).map((g) => `<span class="s"><span class="game g-${g}"></span>${g} <b class="num">${m.cards.byGame[g].toLocaleString('fr-FR')}</b> · ${Math.round((m.cards.byGame[g] / m.cards.total) * 100)} %</span>`).join('')}</div>` : ''}
+      </div>
       ${view_.more ? `
       <button class="tile" id="cag"><div class="k">Cagnotte R+Y</div><div class="v">${formatEuro(b.cagnotte.totalCents)}</div><div class="s">${formatEuro(b.cagnotte.halfCents)} chacun</div></button>
       <div class="tile"><div class="k">Commandes expédiées</div>${pie([

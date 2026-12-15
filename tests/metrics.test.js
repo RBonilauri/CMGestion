@@ -71,3 +71,12 @@ test('bénéfice par jeu et parts PCG par compte (sans cagnotte ni VB)', () => {
   assert.deepEqual(m.byGame, { PCG: 3000, YGO: 500, MTG: 1000 });
   assert.deepEqual(m.pcgByAccount, { vico: 2600, raf: 400 });
 });
+
+test('cartes vendues : total, par jeu, moyenne par commande', () => {
+  const os = [
+    { date: '2026-11-02', game: 'PCG', articleCount: 10, priceCents: 0, shippingCents: 0, allocations: [] },
+    { date: '2026-11-03', game: 'YGO', articleCount: 3, priceCents: 0, shippingCents: 0, allocations: [] },
+    { date: '2026-11-04', game: 'PCG', articleCount: null, priceCents: 0, shippingCents: 0, allocations: [] },
+  ];
+  assert.deepEqual(metrics(os).cards, { total: 13, byGame: { PCG: 10, YGO: 3, MTG: 0 }, perOrder: 6.5 });
+});

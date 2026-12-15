@@ -60,7 +60,13 @@ export function metrics(orders, { from, to, game } = {}, { buyersBy = 'count' } 
     if (cards) avgCardCents[g] = Math.round(os.reduce((s, o) => s + profit(o), 0) / cards);
   }
 
-  return { profitCents, orderCount: sel.length, perDayCents, byMonth, byAccount, topBuyers, bestOrder, avgCardCents, byShipper, byGame, pcgByAccount };
+  // Cartes vendues (nombre d'articles) ; les commandes sans nombre connu ne comptent pas dans la moyenne.
+  const counted = sel.filter((o) => o.articleCount);
+  const cards = { total: 0, byGame: { PCG: 0, YGO: 0, MTG: 0 }, perOrder: 0 };
+  for (const o of counted) { cards.total += o.articleCount; cards.byGame[o.game] += o.articleCount; }
+  cards.perOrder = counted.length ? Math.round((cards.total / counted.length) * 10) / 10 : 0;
+
+  return { cards, profitCents, orderCount: sel.length, perDayCents, byMonth, byAccount, topBuyers, bestOrder, avgCardCents, byShipper, byGame, pcgByAccount };
 }
 
 // Dates civiles en UTC pour éviter les décalages d'heure d'été.
