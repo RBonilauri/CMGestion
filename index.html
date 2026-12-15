@@ -94,6 +94,30 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible, .chip:focus-visib
 .badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; border: 1px solid currentColor; }
 .badge.warn { color: var(--warn); } .badge.err { color: var(--danger); } .badge.ok { color: var(--good); }
 .game { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.pill { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; color: #fff; border-radius: 6px; padding: 3px 7px; flex: none; }
+.pill.soft { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); margin-left: 6px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; flex: none; }
+.dot.big { width: 12px; height: 12px; margin-right: 2px; }
+.buyer { font-family: var(--font-display); font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; margin: 8px 0 10px; overflow-wrap: anywhere; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
+.facts dt { font-size: .74rem; color: var(--muted); font-weight: 600; }
+.facts dd { margin: 2px 0 0; font-weight: 600; display: flex; align-items: center; }
+.remark { margin: 12px 0 0; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--warn) 12%, var(--surface)); font-size: .9rem; }
+.card h3 { font-family: var(--font-display); font-size: 1rem; margin: 0 0 8px; }
+.calc .row { padding: 4px 0; }
+.calc .total { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; font-weight: 700; font-size: 1.15rem; }
+.small { font-size: .8rem; }
+.splitbar { display: flex; gap: 2px; height: 12px; margin-top: 12px; border-radius: 6px; overflow: hidden; }
+.splitbar span { min-width: 3px; }
+.list details { margin: 8px 0 0 22px; }
+.list summary { font-size: .82rem; color: var(--accent); font-weight: 600; cursor: pointer; }
+.cards { list-style: none; margin: 6px 0 0; padding: 0; }
+.card-line { display: flex; gap: 8px; font-size: .85rem; padding: 5px 0; border-top: 1px dashed var(--line); }
+.card-line .grow { flex: 1; min-width: 0; }
+.card-line .qty { color: var(--muted); font-variant-numeric: tabular-nums; }
+.list > li.pot { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
+.list > li.month .grow { flex: 1; }
+.list > li.month { display: flex; padding: 8px 14px; font-size: .8rem; font-weight: 700; color: var(--muted); gap: 8px; background: color-mix(in srgb, var(--ink) 4%, var(--surface)); }
 .g-PCG { background: var(--pcg); } .g-YGO { background: var(--ygo); } .g-MTG { background: var(--mtg); }
 .alert { border-radius: 12px; padding: 10px 12px; border: 1.5px solid var(--warn); color: var(--ink); background: color-mix(in srgb, var(--warn) 10%, var(--surface)); font-size: .9rem; }
 .alert.err { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
