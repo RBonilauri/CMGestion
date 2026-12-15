@@ -45,3 +45,9 @@ test('un ajustement sur la cagnotte la modifie', () => {
   const b4 = balances(ORDERS, [...PAYMENTS, { date: '2026-11-30', amountCents: -1200, kind: 'ajustement', accountId: 'cagnotte' }]);
   assert.equal(b4.cagnotte.totalCents, 1100 - 500 - 1200);
 });
+
+test('total à sortir = restes dus positifs (hors cagnotte) + FDP', async () => {
+  const { toWithdraw } = await import('../js/ledger.js');
+  const b = { accounts: { raf: { dueCents: 1000 }, coco: { dueCents: 500 }, lolo: { dueCents: -200 }, cagnotte: { dueCents: 9999 } }, shippingDue: { raf: 300, yoyo: 100 } };
+  assert.deepEqual(toWithdraw(b), { dueCents: 1500, shippingCents: 400, totalCents: 1900 });
+});

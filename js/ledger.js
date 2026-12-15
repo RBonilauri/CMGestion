@@ -50,3 +50,10 @@ export function balances(orders, payments) {
     theoreticalCmCents: cm,
   };
 }
+
+/** Ce qu'il faut sortir de Cardmarket : restes dus positifs (hors cagnotte, qui reste sur le site) + FDP. */
+export function toWithdraw(b) {
+  const dueCents = Object.entries(b.accounts).filter(([id, x]) => id !== 'cagnotte' && x.dueCents > 0).reduce((t, [, x]) => t + x.dueCents, 0);
+  const shippingCents = Object.values(b.shippingDue).reduce((t, c) => t + Math.max(0, c), 0);
+  return { dueCents, shippingCents, totalCents: dueCents + shippingCents };
+}

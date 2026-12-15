@@ -1,5 +1,5 @@
 // Soldes : ce que l'on doit à chacun, FDP, cagnotte. Chaque carte se détaille ligne par ligne.
-import { balances } from '../ledger.js';
+import { balances, toWithdraw } from '../ledger.js';
 import { formatEuro } from '../money.js';
 import { $$, esc, fmtDate } from './dom.js';
 import { go } from '../app.js';
@@ -12,7 +12,9 @@ export function renderBalances(view, { state, param }) {
 
   const order = ['raf', 'yoyo', 'commun', 'rv', 'lolo', 'vico', 'coco', 'orel', 'macron', 'ju', 'vb'];
   const ids = [...new Set([...order, ...Object.keys(b.accounts)])].filter((id) => id !== 'cagnotte' && b.accounts[id]);
+  const out = toWithdraw(b);
   view.innerHTML = `
+    <div class="tile" style="margin-bottom:10px"><div class="k">Total à sortir</div><div class="v">${formatEuro(out.totalCents)}</div><div class="s">Reste dû ${formatEuro(out.dueCents)} + FDP ${formatEuro(out.shippingCents)} · hors cagnotte</div></div>
     <div class="tiles">
       <button class="tile" data-go="cagnotte"><div class="k">Cagnotte R+Y</div><div class="v">${formatEuro(b.cagnotte.totalCents)}</div><div class="s">${formatEuro(b.cagnotte.halfCents)} chacun</div></button>
       <div class="tile"><div class="k">FDP à rembourser</div><div class="v" style="font-size:1.1rem">Raf ${formatEuro(b.shippingDue.raf)}</div><div class="v" style="font-size:1.1rem">Yoyo ${formatEuro(b.shippingDue.yoyo)}</div></div>
