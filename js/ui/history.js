@@ -1,6 +1,7 @@
 // Historique des commandes : recherche, détail, modification, suppression.
 import * as db from '../db.js';
 import { formatEuro } from '../money.js';
+import { activeReferrals } from '../allocate.js';
 import { $, $$, esc, toast, fmtDate } from './dom.js';
 import { reload, go } from '../app.js';
 
@@ -75,6 +76,9 @@ async function detail(view, state, id) {
     m.netCents += a.netCents;
   }
   const people = Object.values(merged).sort((a, b) => b.netCents - a.netCents);
+  // Parrainages actifs à la date de la commande : qui donne à qui, et si c'est pris sur la commission ou sur la part.
+  const refs = activeReferrals(state.data.referrals || [], o.date).filter((r) => merged[r.fromAccount] && merged[r.toAccount]?.referralCents);
+  const nameOf = (x) => esc(names[x] || x);
   const share = (c) => (net > 0 ? Math.max(0, c) / net : 0);
   const games = ['PCG', 'YGO', 'MTG'].map((g) => [g, lines.filter((l) => (l.game || o.game) === g).reduce((t, l) => t + l.qty * l.unitCents, 0)]).filter(([, c]) => c);
   const segs = [...people.map((a) => [a.accountId, a.netCents]), ['cagnotte', potCents]].filter(([, c]) => c > 0);
@@ -112,7 +116,14 @@ async function detail(view, state, id) {
           const cards = byAcc[a.accountId] || [];
           const parts = [];
           if (a.grossCents) parts.push(a.commissionCents ? `${formatEuro(a.grossCents)} de cartes − ${pct(a.rate)} commission (${formatEuro(a.commissionCents)})` : `${formatEuro(a.grossCents)} de cartes, sans commission`);
-          if (a.referralCents) parts.push(`+ ${formatEuro(a.referralCents)} de parrainage`);
+          for (const r of refs.filter((r) => r.fromAccount === a.accountId && r.source === 'net')) {
+            const given = merged[r.toAccount].referralCents;
+            parts.push(`− ${formatEuro(given)} : ${pct(r.rate)} de parrainage reversés à ${nameOf(r.toAccount)}`);
+          }
+          if (a.referralCents) {
+            const from = refs.filter((r) => r.toAccount === a.accountId);
+            parts.push(`+ ${formatEuro(a.referralCents)} de parrainage${from.length ? ` : ${from.map((r) => `${pct(r.rate)} des cartes de ${nameOf(r.fromAccount)}${r.source === 'net' ? '' : ', pris sur la commission'}`).join(' ; ')}` : ''}`);
+          }
           if (a.netCents < 0) parts.push('remboursement retenu sur sa part');
           return `<li>
           <div class="row"><span class="dot big" style="background:${color(a.accountId)}"></span>
@@ -124,11 +135,12 @@ async function detail(view, state, id) {
         <li class="pot">
           <div class="row"><span class="dot big" style="background:${color('cagnotte')}"></span>
             <div class="grow"><div class="t">Cagnotte R+Y</div>
-              <div class="sub">${[o.allocations.some((a) => a.commissionCents) && 'commissions', potAlloc?.netCents > 0 && 'bénéfice YGO', potAlloc?.netCents < 0 && 'moins parrainage'].filter(Boolean).join(', ') || 'rien sur cette commande'} · reste sur Cardmarket</div></div>
+              <div class="sub">${[o.allocations.some((a) => a.commissionCents) && `commissions ${formatEuro(o.allocations.reduce((t, a) => t + a.commissionCents, 0))}`, potAlloc?.netCents > 0 && `bénéfice YGO ${formatEuro(potAlloc.netCents)}`, potAlloc?.netCents < 0 && `− parrainage ${formatEuro(-potAlloc.netCents)}`].filter(Boolean).join(' ') || 'rien sur cette commande'} · reste sur Cardmarket</div></div>
             <div style="text-align:right"><div class="amount">${formatEuro(potCents)}</div><div class="sub num">${potCents > 0 ? pct(share(potCents)) : ''}</div></div></div>
           ${byAcc.cagnotte?.length ? `<details><summary>${byAcc.cagnotte.reduce((t, l) => t + l.qty, 0)} carte(s)</summary><ul class="cards">${byAcc.cagnotte.map(cardLine).join('')}</ul></details>` : ''}
         </li>
       </ul>
+      <p class="muted small num" style="text-align:right;margin:-4px 4px 0">Total réparti ${formatEuro(people.reduce((t, a) => t + a.netCents, 0) + potCents)} = bénéfice ${formatEuro(net)}</p>
       ${!lines.length ? '<p class="muted small">Commande importée de l\'ancien Sheets : le détail carte par carte n\'existe pas.</p>' : ''}
       ${state.editor ? `<div class="row">
         ${o.syncStatus !== 'ok' ? '<button class="btn grow" id="resync">Renvoyer au Sheets</button>' : ''}
