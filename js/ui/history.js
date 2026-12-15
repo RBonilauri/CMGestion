@@ -132,15 +132,24 @@ async function detail(view, state, id) {
             <div style="text-align:right"><div class="amount ${a.netCents < 0 ? 'neg' : ''}">${formatEuro(a.netCents)}</div><div class="sub num">${a.netCents > 0 ? pct(share(a.netCents)) : ''}</div></div></div>
           ${cards.length ? `<details><summary>${cards.reduce((t, l) => t + l.qty, 0)} carte(s)</summary><ul class="cards">${cards.map(cardLine).join('')}</ul></details>` : ''}
           </li>`; }).join('')}
-        <li class="pot">
-          <div class="row"><span class="dot big" style="background:${color('cagnotte')}"></span>
-            <div class="grow"><div class="t">Cagnotte R+Y</div>
-              <div class="sub">${[o.allocations.some((a) => a.commissionCents) && `commissions ${formatEuro(o.allocations.reduce((t, a) => t + a.commissionCents, 0))}`, potAlloc?.netCents > 0 && `bénéfice YGO ${formatEuro(potAlloc.netCents)}`, potAlloc?.netCents < 0 && `− parrainage ${formatEuro(-potAlloc.netCents)}`].filter(Boolean).join(' ') || 'rien sur cette commande'} · reste sur Cardmarket</div></div>
-            <div style="text-align:right"><div class="amount">${formatEuro(potCents)}</div><div class="sub num">${potCents > 0 ? pct(share(potCents)) : ''}</div></div></div>
-          ${byAcc.cagnotte?.length ? `<details><summary>${byAcc.cagnotte.reduce((t, l) => t + l.qty, 0)} carte(s)</summary><ul class="cards">${byAcc.cagnotte.map(cardLine).join('')}</ul></details>` : ''}
-        </li>
       </ul>
-      <p class="muted small num" style="text-align:right;margin:-4px 4px 0">Total réparti ${formatEuro(people.reduce((t, a) => t + a.netCents, 0) + potCents)} = bénéfice ${formatEuro(net)}</p>
+
+      <h2>Cagnotte R+Y</h2>
+      <ul class="list">
+        ${o.allocations.filter((a) => a.commissionCents).sort((a, b) => b.commissionCents - a.commissionCents).map((a) => `<li><div class="row">
+          <span class="dot big" style="background:${color(a.accountId)}"></span>
+          <div class="grow"><div class="t">Commission ${nameOf(a.accountId)}</div><div class="sub num">${pct(a.rate)} de ${formatEuro(a.grossCents)} de cartes</div></div>
+          <div class="amount">${formatEuro(a.commissionCents)}</div></div></li>`).join('')}
+        ${potAlloc?.netCents > 0 ? `<li><div class="row"><span class="dot big" style="background:var(--ygo)"></span>
+          <div class="grow"><div class="t">Bénéfice YGO</div><div class="sub">cartes Yu-Gi-Oh communes</div></div>
+          <div class="amount">${formatEuro(potAlloc.netCents)}</div></div>
+          ${byAcc.cagnotte?.length ? `<details><summary>${byAcc.cagnotte.reduce((t, l) => t + l.qty, 0)} carte(s)</summary><ul class="cards">${byAcc.cagnotte.map(cardLine).join('')}</ul></details>` : ''}</li>` : ''}
+        ${refs.filter((r) => r.source !== 'net').map((r) => `<li><div class="row"><span class="dot big" style="background:${color(r.toAccount)}"></span>
+          <div class="grow"><div class="t">Parrainage ${nameOf(r.toAccount)}</div><div class="sub">${pct(r.rate)} des cartes de ${nameOf(r.fromAccount)}, pris sur sa commission</div></div>
+          <div class="amount neg">−${formatEuro(merged[r.toAccount].referralCents)}</div></div></li>`).join('')}
+        <li class="pot"><div class="row"><div class="grow"><div class="t">Total pour la cagnotte</div><div class="sub">reste sur Cardmarket</div></div>
+          <div style="text-align:right"><div class="amount">${formatEuro(potCents)}</div><div class="sub num">${potCents > 0 ? pct(share(potCents)) : ''}</div></div></div></li>
+      </ul>
       ${!lines.length ? '<p class="muted small">Commande importée de l\'ancien Sheets : le détail carte par carte n\'existe pas.</p>' : ''}
       ${state.editor ? `<div class="row">
         ${o.syncStatus !== 'ok' ? '<button class="btn grow" id="resync">Renvoyer au Sheets</button>' : ''}
