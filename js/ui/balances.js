@@ -36,7 +36,7 @@ function detail(view, state, b, names, id) {
     rows = state.data.orders.flatMap((o) => {
       const c = o.allocations.reduce((s, a) => s + a.commissionCents + (a.accountId === 'cagnotte' ? a.netCents : 0), 0);
       return c ? [{ date: o.date, orderId: o.id, cents: c }] : [];
-    }).concat(state.data.payments.filter((p) => p.accountId === 'cagnotte' && (p.kind === 'part' || p.kind === 'ajustement')).map((p) => ({ date: p.date, paymentId: p.id, cents: p.kind === 'part' ? -p.amountCents : p.amountCents })));
+    }).concat(state.data.payments.filter((p) => p.kind === 'achat' || (p.accountId === 'cagnotte' && (p.kind === 'part' || p.kind === 'ajustement'))).map((p) => ({ date: p.date, paymentId: p.id, cents: p.kind === 'ajustement' ? p.amountCents : -p.amountCents })));
   }
   rows.sort((a, b2) => b2.date.localeCompare(a.date));
   const total = id === 'cagnotte' ? b.cagnotte.totalCents : b.accounts[id]?.dueCents ?? 0;
@@ -48,7 +48,7 @@ function detail(view, state, b, names, id) {
       ${rows.map((r) => {
         const o = r.orderId && ordersById[r.orderId];
         const p = r.paymentId && pay[r.paymentId];
-        const label = o ? `${esc(o.buyer)} · ${o.game}` : p ? (p.kind === 'ajustement' ? 'Ajustement' : 'Versement') + (p.label ? ' · ' + esc(p.label) : '') : '';
+        const label = o ? `${esc(o.buyer)} · ${o.game}` : p ? ({ ajustement: 'Ajustement', achat: 'Achat' }[p.kind] || 'Versement') + (p.label ? ' · ' + esc(p.label) : '') : '';
         return `<li ${o ? `class="tap" data-o="${o.id}"` : ''}><div class="row"><div class="grow"><div>${label}</div><div class="sub num">${fmtDate(r.date)}</div></div>
           <div class="amount ${r.cents < 0 ? 'neg' : ''}">${formatEuro(r.cents)}</div></div></li>`;
       }).join('')}

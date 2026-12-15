@@ -39,7 +39,9 @@ export function balances(orders, payments) {
   for (const id of Object.keys(adj)) get(id);
   for (const [id, x] of Object.entries(accounts)) x.dueCents = x.netCents - x.paidCents + (adj[id] || 0);
 
-  const cagnotteTotal = commissions + (accounts.cagnotte?.netCents || 0) - (accounts.cagnotte?.paidCents || 0) + (adj.cagnotte || 0);
+  // Les achats (réinvestissements) sont payés avec l'argent commun : ils diminuent la cagnotte.
+  const purchases = payments.filter((p) => p.kind === 'achat').reduce((t, p) => t + p.amountCents, 0);
+  const cagnotteTotal = commissions + (accounts.cagnotte?.netCents || 0) - (accounts.cagnotte?.paidCents || 0) + (adj.cagnotte || 0) - purchases;
   return {
     accounts,
     detail,

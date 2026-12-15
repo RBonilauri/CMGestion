@@ -13,8 +13,8 @@ test('dû par compte = net − versé + ajustement', () => {
 test('FDP dus au livreur', () => {
   assert.deepEqual(b.shippingDue, { raf: 600 - 300, yoyo: 400 });
 });
-test('cagnotte = commissions + bénéfice YGO, moitié chacun', () => {
-  assert.deepEqual(b.cagnotte, { totalCents: 90 + 60 + 300 + 150 + 500, halfCents: 550 });
+test('cagnotte = commissions + bénéfice YGO − achats (réinvestissements), moitié chacun', () => {
+  assert.deepEqual(b.cagnotte, { totalCents: 90 + 60 + 300 + 150 + 500 - 500, halfCents: 300 });
 });
 test('solde Cardmarket théorique', () => {
   assert.equal(b.theoreticalCmCents, 5500 - 10 - 1000 - 300 - 500);
@@ -30,7 +30,7 @@ test('sans données', () => {
 
 test('un versement depuis la cagnotte la diminue', () => {
   const b2 = balances(ORDERS, [...PAYMENTS, { date: '2026-11-30', amountCents: 100, kind: 'part', accountId: 'cagnotte', label: 'YGO - Raf' }]);
-  assert.equal(b2.cagnotte.totalCents, 1100 - 100);
+  assert.equal(b2.cagnotte.totalCents, 1100 - 500 - 100);
 });
 
 test('plusieurs ajustements sur un compte sans commande sont tous comptés', () => {
@@ -43,5 +43,5 @@ test('plusieurs ajustements sur un compte sans commande sont tous comptés', () 
 
 test('un ajustement sur la cagnotte la modifie', () => {
   const b4 = balances(ORDERS, [...PAYMENTS, { date: '2026-11-30', amountCents: -1200, kind: 'ajustement', accountId: 'cagnotte' }]);
-  assert.equal(b4.cagnotte.totalCents, 1100 - 1200);
+  assert.equal(b4.cagnotte.totalCents, 1100 - 500 - 1200);
 });
