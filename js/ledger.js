@@ -51,9 +51,12 @@ export function balances(orders, payments) {
   };
 }
 
-/** Ce qu'il faut sortir de Cardmarket : restes dus positifs (hors cagnotte, qui reste sur le site) + FDP. */
+// Pots communs : restent sur Cardmarket, jamais « à sortir » ni listés dans les restes dus.
+export const POTS = ['cagnotte', 'commun'];
+
+/** Ce qu'il faut sortir de Cardmarket : restes dus positifs (hors pots communs) + FDP. */
 export function toWithdraw(b) {
-  const dueCents = Object.entries(b.accounts).filter(([id, x]) => id !== 'cagnotte' && x.dueCents > 0).reduce((t, [, x]) => t + x.dueCents, 0);
+  const dueCents = Object.entries(b.accounts).filter(([id, x]) => !POTS.includes(id) && x.dueCents > 0).reduce((t, [, x]) => t + x.dueCents, 0);
   const shippingCents = Object.values(b.shippingDue).reduce((t, c) => t + Math.max(0, c), 0);
   return { dueCents, shippingCents, totalCents: dueCents + shippingCents };
 }

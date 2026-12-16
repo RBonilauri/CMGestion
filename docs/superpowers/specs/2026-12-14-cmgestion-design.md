@@ -37,7 +37,7 @@ But : une web app, utilisée surtout au téléphone, où l'on **colle le texte d
 |---|---|---|
 | rb | Raf (R) | associé |
 | (vide) | Yoyo (Y) | associé — par défaut quand pas de commentaire, mais signalé « à vérifier » |
-| ry | Commun R+Y | uniquement les cartes Pokémon achetées ensemble par R et Y |
+| ry | RY (pot commun) | uniquement les cartes Pokémon achetées ensemble par R et Y ; reste sur Cardmarket comme la cagnotte |
 | — | Cagnotte R+Y | toutes les commissions + tout le bénéfice YGO ; l'argent reste sur Cardmarket, partagé 50/50 entre R et Y le jour où ils arrêtent |
 | rv | RV | cartes achetées ensemble par Raf et Vico |
 | lb | Lolo | ami |
@@ -59,7 +59,7 @@ Le commentaire peut contenir autre chose après le code (« rv HOLO », « v REV
 
 **FDP** : les FDP sont avancés par le livreur → dus au livreur (R ou Y).
 
-**Remboursement à l'acheteur** (ex. « Remboursement 0,03 € envoyé ») : retiré du compte Commun R+Y, sauf indication contraire.
+**Remboursement à l'acheteur** (ex. « Remboursement 0,03 € envoyé ») : retiré du compte RY, sauf indication contraire.
 
 **Versements** (journal, remplace les soustractions en dur) : date, montant, type, libellé.
 - *Part* : versement à un compte (ex. « PCG – Yoyo »).
@@ -99,7 +99,7 @@ Livreur : (R) Y
  v   Vico      0,31 €  15 %  → 0,26
  ...
  ⚠ 1 carte sans commentaire → Yoyo (Smoochum 0,02 €)  [changer]
- Remboursement 0,03 € → Commun R+Y
+ Remboursement 0,03 € → RY
 [ Valider ]
 ```
 Variante (à faire en dernier, « on verra ») : un **favori magique** « CM → CMGestion » qui, lancé sur la page de commande Cardmarket déjà ouverte, envoie son texte à l'app (ouverture de l'app avec le texte dans l'ancre d'URL) — même lecture que le collage. Lire la commande à partir de sa seule URL est exclu (page derrière la connexion Cardmarket, interdit par leurs conditions). Saisie manuelle possible (formulaire court) si le collage échoue. Contrôle bloquant : Σ parts = bénéfice ; n° de commande déjà connu → refus.

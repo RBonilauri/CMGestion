@@ -133,7 +133,7 @@ export async function renderNewOrder(view, { state, param, hash }) {
             </li>`).join('')}
           <li><div class="row"><div class="grow sub">Commissions → Cagnotte R+Y${(state.data.referrals || []).length ? ' (après parrainages)' : ''}</div><div class="amount">${formatEuro(r.cagnotteCents)}</div></div></li>
         </ul>
-        ${draft.refundCents ? `<p class="muted" style="font-size:.85rem">Remboursement acheteur ${formatEuro(draft.refundCents)} retiré du Commun R+Y.</p>` : ''}
+        ${draft.refundCents ? `<p class="muted" style="font-size:.85rem">Remboursement acheteur ${formatEuro(draft.refundCents)} retiré de RY.</p>` : ''}
         ${(draft.game === 'YGO' || split.YGO) && draft.lines.length ? '<p class="muted" style="font-size:.85rem">Carte tirée par toi ou Yoyo ? Ouvre la liste et touche-la pour l\'attribuer avec sa taxe.</p>' : ''}
         ${(draft.game !== 'MTG' || mixed) && draft.lines.length ? `<details ${draft.game === 'YGO' || split.YGO ? 'open' : ''}><summary class="muted">Voir les ${draft.lines.length} cartes</summary>
           <ul class="list" id="lines">${draft.lines.map((l, i) => `

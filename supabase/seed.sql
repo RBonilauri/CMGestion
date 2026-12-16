@@ -1,7 +1,7 @@
 -- Comptes et taux actuels (repris de l'onglet Virements), au 2024-12-01.
 insert into public.accounts (id, name, kind, code) values
   ('raf','Raf','partner','rb'), ('yoyo','Yoyo','partner',null),
-  ('commun','Commun R+Y','pot','ry'), ('cagnotte','Cagnotte R+Y','pot',null),
+  ('commun','RY','pot','ry'), ('cagnotte','Cagnotte R+Y','pot',null),
   ('rv','RV','pot','rv'), ('lolo','Lolo','friend','lb'), ('vico','Vico','friend','v'),
   ('coco','Coco','friend','co'), ('orel','Orel','friend','oa'), ('macron','Macron','friend','ma'),
   ('ju','Ju','friend','ju'), ('vb','VB','owner',null)

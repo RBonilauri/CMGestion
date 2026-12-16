@@ -3,7 +3,7 @@
 export const ACCOUNTS = [
   { id: 'raf', name: 'Raf', kind: 'partner', code: 'rb' },
   { id: 'yoyo', name: 'Yoyo', kind: 'partner', code: null },
-  { id: 'commun', name: 'Commun R+Y', kind: 'pot', code: 'ry' },
+  { id: 'commun', name: 'RY', kind: 'pot', code: 'ry' },
   { id: 'cagnotte', name: 'Cagnotte R+Y', kind: 'pot', code: null },
   { id: 'rv', name: 'RV', kind: 'pot', code: 'rv' },
   { id: 'lolo', name: 'Lolo', kind: 'friend', code: 'lb' },

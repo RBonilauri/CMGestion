@@ -28,7 +28,8 @@ Associé : Yoyo. Lecteur : Victor (Vico). Les noms des comptes sont dans `js/acc
   - `accounts.js` (comptes, codes de commentaire, `resolveOwner`),
   - `allocate.js` (répartition d'une commande : PCG par carte, YGO → cagnotte sauf cartes perso, MTG → VB,
     mixte ligne par ligne, remboursement, parrainages `source: 'commission' | 'net'`),
-  - `ledger.js` (`balances` : soldes, FDP, cagnotte − achats ; `toWithdraw` : total à sortir),
+  - `ledger.js` (`balances` : soldes, FDP, cagnotte − achats ; `toWithdraw` : total à sortir hors `POTS`
+    = cagnotte et `commun`, affiché « RY »),
   - `metrics.js` (tableau de bord, dont `cards`), `sheet-rows.js` (lignes Ventes A–U / Virements L–N),
     `rows.js` (base ⇄ app), `similar.js` (doublons).
 - **Écrans** : `js/ui/*.js` (une fonction `render…` par écran ; `history.js` contient la fiche commande).
@@ -71,6 +72,7 @@ Associé : Yoyo. Lecteur : Victor (Vico). Les noms des comptes sont dans `js/acc
 
 Le plus récent en haut. Une ligne par commit qui change un comportement.
 
+- 2026-12-16 — Compte « Commun R+Y » renommé « RY » ; retiré des Soldes et du Total à sortir (pot commun, comme la cagnotte).
 - 2026-12-16 — Collage depuis le téléphone : « 1x » seul sur sa ligne, en-tête « Yugioh Cartes », commentaire après l'état.
 - 2026-12-16 — Apps Script : une nouvelle ligne reprend la mise en forme de celle du dessus (Qte affichée en date).
 - 2026-12-16 — Sheets : formules Ventes sans IF/SUM (#ERROR! dans le Sheets en français) ; fonction sheets-sync v4.

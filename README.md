@@ -27,7 +27,7 @@ Google Sheets `CM_GESTION` (onglets **Ventes** et **Virements**).
   | Code | Compte | | Code | Compte |
   |---|---|---|---|---|
   | `rb` | Raf | | `co` | Coco |
-  | `ry` | Commun R+Y (cartes Pokémon achetées ensemble) | | `oa` | Orel |
+  | `ry` | RY : pot commun (cartes Pokémon achetées ensemble) | | `oa` | Orel |
   | `rv` | RV (cagnotte Raf + Vico) | | `ma` | Macron |
   | `lb` | Lolo | | `ju` | Ju |
   | `v` | Vico (= Victor) | | *(aucun)* | Yoyo, signalé comme oubli possible |
@@ -42,7 +42,7 @@ Google Sheets `CM_GESTION` (onglets **Ventes** et **Virements**).
   commande ou une carte. Toutes les commissions vont à la cagnotte.
 - **Parrainages** : Vico touche 5 % des cartes de Coco et de Macron, pris sur la commission (la cagnotte garde
   15 % au lieu de 20 %). Yoyo touche 5 % des cartes de RV, pris sur la part de RV (RV garde 95 %).
-- **Remboursement à un acheteur** : retiré du Commun R+Y, sauf si on précise un autre compte.
+- **Remboursement à un acheteur** : retiré de RY, sauf si on précise un autre compte.
 - **Cagnotte R+Y** : commissions + bénéfice YGO − parrainages pris sur commission − achats (réinvestissements
   payés avec l'argent commun) − parts sorties. Elle reste sur Cardmarket et sera partagée 50/50 à la fin.
 - **Reste dû** d'un compte = sa part nette − ce qu'on lui a versé ± corrections. Il peut être négatif
@@ -58,8 +58,8 @@ Google Sheets `CM_GESTION` (onglets **Ventes** et **Virements**).
   (marche aussi avec un copier-coller depuis le téléphone). Toucher un compte
   pour changer son taux sur cette commande, une carte pour changer son détenteur ou lui donner un taux spécial.
   L'app prévient si la commande existe déjà ou ressemble à une autre.
-- **Soldes** : **Total à sortir** (restes dus positifs + FDP, hors cagnotte), cagnotte, FDP à rembourser,
-  reste dû de chaque compte (toucher pour le détail).
+- **Soldes** : **Total à sortir** (restes dus positifs + FDP), cagnotte, FDP à rembourser, reste dû de chaque
+  compte (toucher pour le détail). Les pots communs (cagnotte et RY) restent sur Cardmarket : ni listés ni comptés.
 - **Historique** : commandes groupées par mois. La fiche d'une commande montre le calcul, une barre de
   répartition, « Qui touche quoi » (cartes, commission, parrainage de chacun) et le bloc **Cagnotte R+Y**
   (commissions, bénéfice YGO, parrainages).

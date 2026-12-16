@@ -51,3 +51,9 @@ test('total à sortir = restes dus positifs (hors cagnotte) + FDP', async () => 
   const b = { accounts: { raf: { dueCents: 1000 }, coco: { dueCents: 500 }, lolo: { dueCents: -200 }, cagnotte: { dueCents: 9999 } }, shippingDue: { raf: 300, yoyo: 100 } };
   assert.deepEqual(toWithdraw(b), { dueCents: 1500, shippingCents: 400, totalCents: 1900 });
 });
+
+test('total à sortir : RY (pot commun) ne compte pas, comme la cagnotte', async () => {
+  const { toWithdraw } = await import('../js/ledger.js');
+  const b = { accounts: { raf: { dueCents: 1000 }, commun: { dueCents: 500 } }, shippingDue: { raf: 0, yoyo: 0 } };
+  assert.equal(toWithdraw(b).dueCents, 1000);
+});
