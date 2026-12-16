@@ -24,7 +24,11 @@ function doPost(e) {
       if (row) { sh.getRange(row, lay.col, 1, lay.width).clearContent(); sh.getRange(row, lay.col).clearNote(); }
       return out_({ ok: true, row: row });
     }
-    if (!row) row = lastFilledRow_(sh, lay.col) + 1;
+    if (!row) {
+      row = lastFilledRow_(sh, lay.col) + 1;
+      // Nouvelle ligne : reprend la mise en forme de la ligne du dessus (sinon Qte peut s'afficher en date).
+      if (row > 2) sh.getRange(row - 1, lay.col, 1, lay.width).copyFormatToRange(sh, lay.col, lay.col + lay.width - 1, row, row);
+    }
     var values = body.values.map(function (v) {
       if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) { var p = v.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
       if (typeof v === 'string') return v.replace(/\{r\}/g, row);

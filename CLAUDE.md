@@ -49,6 +49,8 @@ Associé : Yoyo. Lecteur : Victor (Vico). Les noms des comptes sont dans `js/acc
   de `sheet-rows.js` n'utilisent donc aucune fonction (`(C5="YGO")*G5`, soustractions) ; un test le vérifie.
   Après un changement de `sheet-rows.js` : `scripts/build-function.sh` puis redéployer `sheets-sync`.
 - Les lignes du Sheets sont repérées par des notes : ne jamais insérer/trier côté Sheets.
+- `apps-script/Code.gs` n'est pas déployé automatiquement : après une modification, Raf doit le recoller dans
+  Apps Script puis Déployer → Gérer les déploiements → crayon → Nouvelle version (l'URL ne change pas).
 - Corriger des données sans toucher au Sheets : `alter table … disable trigger …_sheets` dans une transaction,
   puis `enable`. C'est ce qui a été fait pour toutes les corrections de reprise.
 - Les ~521 commandes importées de l'ancien Sheets n'ont pas de `order_lines` (pas de détail carte par carte).
@@ -69,6 +71,7 @@ Associé : Yoyo. Lecteur : Victor (Vico). Les noms des comptes sont dans `js/acc
 
 Le plus récent en haut. Une ligne par commit qui change un comportement.
 
+- 2026-12-16 — Apps Script : une nouvelle ligne reprend la mise en forme de celle du dessus (Qte affichée en date).
 - 2026-12-16 — Sheets : formules Ventes sans IF/SUM (#ERROR! dans le Sheets en français) ; fonction sheets-sync v4.
 - 2026-12-15 — README réécrit et ajout de ce CLAUDE.md.
 - 2026-12-15 — Tableau : tuile « Cartes vendues » (total, par jeu, par commande).

@@ -69,7 +69,9 @@ Google Sheets `CM_GESTION` (onglets **Ventes** et **Virements**).
 
 Chaque ajout, modification ou suppression d'une commande ou d'un versement est recopié dans le Sheets
 (quelques secondes). Une ligne est repérée par une note posée sur sa cellule : **ne pas trier ni insérer de
-lignes au milieu**. Une suppression vide la ligne sans la retirer. Les envois ratés apparaissent dans
+lignes au milieu**. Une suppression vide la ligne sans la retirer. Une nouvelle ligne reprend la mise en forme de celle du dessus.
+Après une modification de `apps-script/Code.gs`, il faut le recoller dans Apps Script et publier une nouvelle
+version du déploiement existant (Déployer → Gérer les déploiements → crayon → Nouvelle version). Les envois ratés apparaissent dans
 l'Historique avec un bouton pour les renvoyer.
 
 Les corrections de reprise de l'historique (« Raccord historique », « Cartes YGO perso … ») ne sont écrites
