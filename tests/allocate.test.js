@@ -170,3 +170,10 @@ test('commande mixte : carte YGO perso de Yoyo avec sa taxe', () => {
   assert.equal(byId(r).yoyo.netCents, 750);
   assert.equal(r.cagnotteCents, 20 + 250);
 });
+
+test('saisie manuelle : reste à répartir et dépassement', async () => {
+  const { manualRest } = await import('../js/allocate.js');
+  assert.deepEqual(manualRest(1000, [300, 200]), { restCents: 500, overCents: 0 });
+  assert.deepEqual(manualRest(1000, [600, 600]), { restCents: 0, overCents: 200 });
+  assert.deepEqual(manualRest(1000, [1000]), { restCents: 0, overCents: 0 });
+});

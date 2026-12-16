@@ -101,3 +101,9 @@ export function allocate(input, rates, referrals = []) {
   const cagnotteCents = allocations.reduce((s, a) => s + a.commissionCents, 0) + (game === 'YGO' ? 0 : extra.get('cagnotte') || 0);
   return { allocations, cagnotteCents, errors };
 }
+
+/** Saisie manuelle PCG : ce qui reste à répartir (ira à Yoyo) ou de combien la somme dépasse le bénéfice. */
+export function manualRest(profitCents, amounts) {
+  const d = profitCents - amounts.reduce((t, c) => t + (c || 0), 0);
+  return { restCents: Math.max(0, d), overCents: Math.max(0, -d) };
+}

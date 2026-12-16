@@ -72,6 +72,7 @@ Associé : Yoyo. Lecteur : Victor (Vico). Les noms des comptes sont dans `js/acc
 
 Le plus récent en haut. Une ligne par commit qui change un comportement.
 
+- 2026-12-16 — Saisie manuelle : FDP sans valeur par défaut (obligatoire) ; somme des montants > bénéfice bloquée, reste → Yoyo.
 - 2026-12-16 — Compte « Commun R+Y » renommé « RY » ; retiré des Soldes et du Total à sortir (pot commun, comme la cagnotte).
 - 2026-12-16 — Collage depuis le téléphone : « 1x » seul sur sa ligne, en-tête « Yugioh Cartes », commentaire après l'état.
 - 2026-12-16 — Apps Script : une nouvelle ligne reprend la mise en forme de celle du dessus (Qte affichée en date).

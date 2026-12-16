@@ -2,7 +2,7 @@
 import * as db from '../db.js';
 import { parseOrder } from '../parse-order.js';
 import { resolveOwner, codeMapFrom } from '../accounts.js';
-import { allocate } from '../allocate.js';
+import { allocate, manualRest } from '../allocate.js';
 import { findSimilar } from '../similar.js';
 import { formatEuro } from '../money.js';
 import { $, $$, esc, sheet, toast, fmtDate, today, pct, eurosToCents } from './dom.js';
@@ -200,14 +200,28 @@ export async function renderNewOrder(view, { state, param, hash }) {
           <label class="f grow">Articles<input name="articles" inputmode="numeric" value="${d.articleCount ?? ''}"></label></div>
         <label class="f">Jeu<select name="game">${Object.entries(GAMES).map(([g, n]) => `<option value="${g}" ${d.game === g ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <div class="row"><label class="f grow">Prix payé (€)<input name="price" inputmode="decimal" required value="${val(d.priceCents)}"></label>
-          <label class="f grow">FDP (€)<input name="ship" inputmode="decimal" value="${val(d.shippingCents ?? 0)}"></label></div>
+          <label class="f grow">FDP (€)<input name="ship" inputmode="decimal" required value="${val(d.shippingCents)}"></label></div>
         <label class="f">N° de commande Cardmarket (facultatif)<input name="no" inputmode="numeric" value="${esc(d.cmOrderNo || '')}"></label>
         <div id="pcg"><h2>Montants par détenteur (PCG)</h2>
-          ${friendRows.map((a) => `<label class="f">${esc(a.name)}<input name="acc_${a.id}" inputmode="decimal" value="${val(parts[a.id])}"></label>`).join('')}</div>
+          ${friendRows.map((a) => `<label class="f">${esc(a.name)}<input name="acc_${a.id}" inputmode="decimal" value="${val(parts[a.id])}"></label>`).join('')}
+          <p class="num" id="sumInfo" style="margin:4px 0 0"></p></div>
         <button class="btn primary big" type="submit">Continuer</button>
       </form>`;
-    const showPcg = () => ($('#pcg').hidden = $('[name=game]').value !== 'PCG');
+    // Somme des montants contre bénéfice (prix − FDP) : le reste va à Yoyo, un dépassement bloque.
+    const check = () => {
+      const pcg = $('[name=game]').value === 'PCG';
+      const price = $('[name=price]').value, ship = $('[name=ship]').value;
+      const amounts = friendRows.map((a) => eurosToCents($(`[name=acc_${a.id}]`).value || 0));
+      const ready = price && ship && amounts.some((c) => c);
+      const { restCents, overCents } = manualRest(eurosToCents(price || 0) - eurosToCents(ship || 0), amounts);
+      $('#sumInfo').innerHTML = !pcg || !ready ? '' : overCents
+        ? `<span class="neg">La somme dépasse le bénéfice (prix − FDP) de ${formatEuro(overCents)}.</span>`
+        : restCents ? `<span class="muted">Reste ${formatEuro(restCents)} non réparti : il ira à Yoyo.</span>` : '<span class="muted">Tout est réparti ✓</span>';
+      $('#mf [type=submit]').disabled = pcg && overCents > 0;
+    };
+    const showPcg = () => { $('#pcg').hidden = $('[name=game]').value !== 'PCG'; check(); };
     $('[name=game]').onchange = showPcg; showPcg();
+    $('#mf').oninput = check;
     $('#mf').onsubmit = (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
@@ -218,9 +232,10 @@ export async function renderNewOrder(view, { state, param, hash }) {
       draft.lines = draft.game !== 'PCG' ? [] : friendRows
         .map((a) => ({ qty: 1, name: 'Saisie manuelle', unitCents: eurosToCents(f.get('acc_' + a.id) || 0), accountId: a.id, flag: 'ok' }))
         .filter((l) => l.unitCents);
-      if (draft.game === 'PCG' && !draft.lines.length) {
-        const rest = draft.priceCents - draft.shippingCents;
-        draft.lines = [{ qty: 1, name: 'Saisie manuelle', unitCents: rest, accountId: 'yoyo', flag: 'default-yoyo' }];
+      if (draft.game === 'PCG') {
+        const { restCents, overCents } = manualRest(draft.priceCents - draft.shippingCents, draft.lines.map((l) => l.unitCents));
+        if (overCents) return check();
+        if (restCents) draft.lines.push({ qty: 1, name: 'Reste non réparti', unitCents: restCents, accountId: 'yoyo', flag: 'default-yoyo' });
       }
       review();
     };

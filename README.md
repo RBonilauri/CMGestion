@@ -57,7 +57,9 @@ Google Sheets `CM_GESTION` (onglets **Ventes** et **Virements**).
 - **+ Commande** : sur la page Cardmarket, tout sélectionner → copier → « Coller la commande »
   (marche aussi avec un copier-coller depuis le téléphone). Toucher un compte
   pour changer son taux sur cette commande, une carte pour changer son détenteur ou lui donner un taux spécial.
-  L'app prévient si la commande existe déjà ou ressemble à une autre.
+  L'app prévient si la commande existe déjà ou ressemble à une autre. En **saisie manuelle**, les FDP sont
+  obligatoires ; la somme des montants par détenteur ne peut pas dépasser le bénéfice (prix − FDP) et ce qui
+  n'est pas réparti va à Yoyo.
 - **Soldes** : **Total à sortir** (restes dus positifs + FDP), cagnotte, FDP à rembourser, reste dû de chaque
   compte (toucher pour le détail). Les pots communs (cagnotte et RY) restent sur Cardmarket : ni listés ni comptés.
 - **Historique** : commandes groupées par mois. La fiche d'une commande montre le calcul, une barre de
