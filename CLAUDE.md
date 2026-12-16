@@ -71,6 +71,7 @@ Associé : Yoyo. Lecteur : Victor (Vico). Les noms des comptes sont dans `js/acc
 
 Le plus récent en haut. Une ligne par commit qui change un comportement.
 
+- 2026-12-16 — Collage depuis le téléphone : « 1x » seul sur sa ligne, en-tête « Yugioh Cartes », commentaire après l'état.
 - 2026-12-16 — Apps Script : une nouvelle ligne reprend la mise en forme de celle du dessus (Qte affichée en date).
 - 2026-12-16 — Sheets : formules Ventes sans IF/SUM (#ERROR! dans le Sheets en français) ; fonction sheets-sync v4.
 - 2026-12-15 — README réécrit et ajout de ce CLAUDE.md.

@@ -9,6 +9,8 @@ const GAME_HEADERS = [
 
 const PRICE_LINE = /^-?[\d\s  .]*\d(,\d{1,2})?\s*€$/;
 const CARD_START = /^(\d+)x\s+(.+?)\s*$/;
+const QTY_ONLY = /^(\d+)x$/; // copié depuis le téléphone : « 1x » seul, le nom sur la ligne suivante
+const CONDITION = /^(MT|NM|EX|GD|LP|PL|PO)$/;
 
 function amountAfter(lines, label) {
   const l = lines.find((x) => x.startsWith(label));
@@ -63,7 +65,10 @@ export function parseOrder(text) {
     if (g) { section = g; cur = null; continue; }
     const start = l.match(CARD_START);
     if (start) { cur = { qty: +start[1], name: start[2], body: [] }; continue; }
+    const qty = l.match(QTY_ONLY);
+    if (qty) { cur = { qty: +qty[1], name: null, body: [] }; continue; }
     if (!cur) continue;
+    if (cur.name === null) { if (l) cur.name = l; continue; }
     if (PRICE_LINE.test(l)) {
       cards.push({ qty: cur.qty, name: cur.name, unitCents: parseEuro(l), comment: commentOf(cur.body), game: section });
       cur = null;
@@ -89,9 +94,11 @@ export function parseOrder(text) {
 }
 
 // Corps d'une carte : [nom localisé?], "#n°", état, [commentaire?]
+// (ou, sur téléphone / hors Pokémon : code d'extension au lieu de « #n° ») : le commentaire suit l'état.
 function commentOf(body) {
   const iNum = body.findIndex((l) => /^#\S+$/.test(l));
-  if (iNum < 0) return null;
-  const after = body.slice(iNum + 2).filter((l) => l);
+  const iCond = iNum >= 0 ? iNum + 1 : body.findIndex((l) => CONDITION.test(l));
+  if (iCond < 0) return null;
+  const after = body.slice(iCond + 1).filter((l) => l);
   return after.length ? after[0] : null;
 }

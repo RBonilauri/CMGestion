@@ -54,7 +54,8 @@ Google Sheets `CM_GESTION` (onglets **Ventes** et **Virements**).
   (total, détail par jeu, moyenne par commande), graphique par jour/semaine/mois, répartition (par jeu ou par
   compte PCG), parts nettes par compte, meilleurs acheteurs. « Plus de stats » : cagnotte, commandes
   expédiées par Raf/Yoyo, meilleure commande, bénéfice moyen par carte.
-- **+ Commande** : sur la page Cardmarket, tout sélectionner → copier → « Coller la commande ». Toucher un compte
+- **+ Commande** : sur la page Cardmarket, tout sélectionner → copier → « Coller la commande »
+  (marche aussi avec un copier-coller depuis le téléphone). Toucher un compte
   pour changer son taux sur cette commande, une carte pour changer son détenteur ou lui donner un taux spécial.
   L'app prévient si la commande existe déjà ou ressemble à une autre.
 - **Soldes** : **Total à sortir** (restes dus positifs + FDP, hors cagnotte), cagnotte, FDP à rembourser,

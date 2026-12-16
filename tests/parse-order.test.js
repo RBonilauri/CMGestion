@@ -62,3 +62,19 @@ test('commande mixte : chaque carte porte le jeu de sa section', () => {
   assert.equal(o.lines.filter((l) => l.game === 'YGO').length, 4);
   assert.equal(o.lines.reduce((s, l) => s + l.qty * l.unitCents, 0), 358);
 });
+
+test('copié depuis le téléphone : « 1x » seul sur sa ligne, en-tête « Yugioh Cartes »', async () => {
+  const { readFileSync } = await import('node:fs');
+  const o = parseOrder(readFileSync(new URL('./fixtures/order-ygo-phone.txt', import.meta.url), 'utf8'));
+  assert.equal(o.error, undefined);
+  assert.equal(o.game, 'YGO');
+  assert.equal(o.paidAt, '2026-12-16');
+  assert.equal(o.articleCount, 1);
+  assert.equal(o.totalCents, 247);
+  assert.deepEqual(o.lines.map((l) => [l.qty, l.name, l.unitCents, l.comment]), [[1, 'Chambre Dragonirène (V.4 - Platinum Secret Rare)', 65, null]]);
+});
+
+test('téléphone, carte Pokémon avec commentaire après l\'état', () => {
+  const o = parseOrder('Vente #2\nX\nTotal1,00 €\nPokémon Cartes (2)\n\t1x\t\nPonyta (BS 60)\n#60\nPL\nco\n\t0,10 €\n\t2x\t\nBill (BS 91)\n#91\nLP\n\t0,02 €\n');
+  assert.deepEqual(o.lines.map((l) => [l.qty, l.name, l.comment]), [[1, 'Ponyta (BS 60)', 'co'], [2, 'Bill (BS 91)', null]]);
+});
