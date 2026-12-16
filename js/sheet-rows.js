@@ -1,5 +1,7 @@
 // Construction des lignes copiées dans le Google Sheets (format des onglets existants).
 // {r} est remplacé par le numéro de ligne côté Apps Script.
+// Formules sans aucune fonction : le Sheets est en français et refuse IF / SUM écrits par setValues
+// (#ERROR!). (condition)*valeur et des soustractions simples marchent dans toutes les langues.
 import { toEuros, formatEuro } from './money.js';
 
 /** Colonnes de parts de l'onglet Ventes (montants bruts, avant commission). */
@@ -25,10 +27,10 @@ export function ventesRow(order, allocations, lines = []) {
     toEuros(order.priceCents),
     toEuros(order.shippingCents),
     '=E{r}-F{r}',
-    '=IF(C{r}="YGO", G{r}, 0)',
-    '=IF(C{r}="MTG", G{r}, 0)',
+    '=(C{r}="YGO")*G{r}',
+    '=(C{r}="MTG")*G{r}',
     ...Object.values(VENTES_COLUMNS).map(part),
-    '=IF(C{r}="PCG", G{r}-SUM(J{r}:R{r}), 0)',
+    '=(C{r}="PCG")*(G{r}-J{r}-K{r}-L{r}-M{r}-N{r}-O{r}-P{r}-Q{r}-R{r})',
     SHIPPER[order.shipper] || '',
     remarks,
   ];
@@ -51,7 +53,7 @@ function mixedRow(order, lines) {
     order.buyer, order.date, order.game, order.articleCount ?? '', toEuros(order.priceCents), toEuros(order.shippingCents),
     '=E{r}-F{r}', toEuros(byGame.YGO), toEuros(byGame.MTG),
     ...Object.values(VENTES_COLUMNS).map((id) => toEuros(pcg[id] || 0)), // valeur des cartes ; le remboursement est en remarque
-    '=IF(C{r}="PCG", G{r}-H{r}-I{r}-SUM(J{r}:R{r}), 0)',
+    '=(C{r}="PCG")*(G{r}-H{r}-I{r}-J{r}-K{r}-L{r}-M{r}-N{r}-O{r}-P{r}-Q{r}-R{r})',
     SHIPPER[order.shipper] || '',
     remarks,
   ];

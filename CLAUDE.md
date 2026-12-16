@@ -45,6 +45,9 @@ Associé : Yoyo. Lecteur : Victor (Vico). Les noms des comptes sont dans `js/acc
 ## Pièges connus
 
 - Montants **toujours en centimes entiers** ; jamais de flottants pour l'argent.
+- Le Sheets est en français : une formule écrite par l'app avec `IF` / `SUM` y donne `#ERROR!`. Les formules
+  de `sheet-rows.js` n'utilisent donc aucune fonction (`(C5="YGO")*G5`, soustractions) ; un test le vérifie.
+  Après un changement de `sheet-rows.js` : `scripts/build-function.sh` puis redéployer `sheets-sync`.
 - Les lignes du Sheets sont repérées par des notes : ne jamais insérer/trier côté Sheets.
 - Corriger des données sans toucher au Sheets : `alter table … disable trigger …_sheets` dans une transaction,
   puis `enable`. C'est ce qui a été fait pour toutes les corrections de reprise.
@@ -66,6 +69,7 @@ Associé : Yoyo. Lecteur : Victor (Vico). Les noms des comptes sont dans `js/acc
 
 Le plus récent en haut. Une ligne par commit qui change un comportement.
 
+- 2026-12-16 — Sheets : formules Ventes sans IF/SUM (#ERROR! dans le Sheets en français) ; fonction sheets-sync v4.
 - 2026-12-15 — README réécrit et ajout de ce CLAUDE.md.
 - 2026-12-15 — Tableau : tuile « Cartes vendues » (total, par jeu, par commande).
 - 2026-12-15 — Fiche commande : bloc Cagnotte séparé (commissions, YGO, parrainages) ; parrainages expliqués.

@@ -24,13 +24,13 @@ test('commande PCG réelle → colonnes A–U du Sheets', () => {
   assert.equal(r.length, 21);
   assert.deepEqual(r.slice(0, 6), ['Taarak69', '2026-11-04', 'PCG', 108, 9.32, 5.74]);
   assert.equal(r[col('G')], '=E{r}-F{r}');
-  assert.equal(r[col('H')], '=IF(C{r}="YGO", G{r}, 0)');
-  assert.equal(r[col('I')], '=IF(C{r}="MTG", G{r}, 0)');
+  assert.equal(r[col('H')], '=(C{r}="YGO")*G{r}');
+  assert.equal(r[col('I')], '=(C{r}="MTG")*G{r}');
   assert.deepEqual(
     { J: r[col('J')], K: r[col('K')], L: r[col('L')], M: r[col('M')], N: r[col('N')], O: r[col('O')], P: r[col('P')], Q: r[col('Q')], R: r[col('R')] },
     { J: 0, K: 0.31, L: 0.05, M: 0.3, N: 0.02, O: 0, P: 1.82, Q: 0.15, R: 0.91 },
   );
-  assert.equal(r[col('S')], '=IF(C{r}="PCG", G{r}-SUM(J{r}:R{r}), 0)');
+  assert.equal(r[col('S')], '=(C{r}="PCG")*(G{r}-J{r}-K{r}-L{r}-M{r}-N{r}-O{r}-P{r}-Q{r}-R{r})');
   assert.equal(r[col('T')], 'R');
   assert.match(r[col('U')], /Remboursement 0,03/);
 });
@@ -79,6 +79,12 @@ test('commande mixte → H = cartes YGO, parts J–R = cartes PCG seulement, S h
   assert.equal(r[col('K')], 0.52);
   assert.equal(r[col('P')], 1.04);
   assert.equal(r[col('R')], 0);
-  assert.equal(r[col('S')], '=IF(C{r}="PCG", G{r}-H{r}-I{r}-SUM(J{r}:R{r}), 0)');
+  assert.equal(r[col('S')], '=(C{r}="PCG")*(G{r}-H{r}-I{r}-J{r}-K{r}-L{r}-M{r}-N{r}-O{r}-P{r}-Q{r}-R{r})');
   assert.match(r[col('U')], /mixte/);
+});
+
+test('formules sans fonction ni séparateur (Sheets en français : SI, SOMME)', () => {
+  const o = { buyer: 'B', date: '2026-12-16', game: 'YGO', articleCount: 1, priceCents: 247, shippingCents: 182, shipper: 'raf' };
+  const rows = [ventesRow(o, []), ventesRow({ ...o, game: 'PCG' }, [], [{ qty: 1, unitCents: 100, game: 'PCG', accountId: 'raf' }, { qty: 1, unitCents: 50, game: 'YGO' }])];
+  for (const r of rows) for (const v of r) if (typeof v === 'string' && v.startsWith('=')) assert.ok(!/[,;]/.test(v) && !/[A-Z]{2,}\(/.test(v), v);
 });
